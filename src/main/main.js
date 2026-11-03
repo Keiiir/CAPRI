@@ -29,6 +29,10 @@ const activeHooks = () => activeAssistant().hooks;
 const demoSteps = require('../../scripts/demo-sequence');
 
 const ROOT = path.resolve(__dirname, '..', '..');
+
+// Prueba en USB: solo si junto a CAPRI hay un archivo "portable.txt", todo lo suyo (ajustes, memoria, voz y modelos)
+// se guarda en la carpeta "datos" de al lado en vez de en tu usuario de Windows. Sin ese archivo, nada cambia.
+if (fs.existsSync(path.join(ROOT, 'portable.txt'))) app.setPath('userData', path.join(ROOT, 'datos'));
 const DEV = process.argv.includes('--dev');
 const PORT = Number(process.env.CAPRI_PORT) || 47823;
 const SOUND_EXT = /\.(mp3|wav|ogg|m4a)$/i;
