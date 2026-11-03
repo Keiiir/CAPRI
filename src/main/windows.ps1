@@ -66,7 +66,7 @@ public static class CapriWindows {
 
   // A game: its program sits in a launcher's library (Steam, Epic, Riot, Xbox, GOG). The game is the
   // name of its folder there (the launchers themselves aren't games).
-  static readonly Regex GAME = new Regex(@"\\(?:steamapps\\common|Epic Games|Riot Games|XboxGames|GOG Galaxy\\Games)\\([^\\]+)\\", RegexOptions.IgnoreCase);
+  static readonly Regex GAME = new Regex(@"\\(?:steamapps\\common|Epic Games|Riot Games|XboxGames|GOG Galaxy\\Games|EA Games|Origin Games)\\([^\\]+)\\", RegexOptions.IgnoreCase);
   static readonly Regex NOT_GAME = new Regex(@"launcher|client|redistributable|steamworks", RegexOptions.IgnoreCase);
 
   // The program behind the window in front, when it changes: its name, and the game it is, if one.
@@ -79,7 +79,10 @@ public static class CapriWindows {
     GetWindowThreadProcessId(fg, out pid);
     try { proc = System.Diagnostics.Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant(); } catch {}
     IntPtr h = OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION
-    if (h == IntPtr.Zero) return;
+    if (h == IntPtr.Zero) {
+      if (proc.StartsWith("r5apex")) game = "Apex Legends";
+      return;
+    }
     var path = new StringBuilder(1024);
     int size = path.Capacity;
     if (QueryFullProcessImageName(h, 0, path, ref size)) {
@@ -87,6 +90,8 @@ public static class CapriWindows {
       if (m.Success && !NOT_GAME.IsMatch(m.Groups[1].Value)) game = m.Groups[1].Value;
     }
     CloseHandle(h);
+    // Apex Legends by its program, wherever it's installed (Steam, the EA app…)
+    if (proc.StartsWith("r5apex")) game = "Apex Legends";
   }
 
   static string Json(string s) {

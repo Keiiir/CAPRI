@@ -134,6 +134,8 @@ const MEMORIES_MAX = 30;
 // "siéntate en la papelera", "súbete al icono de Steam", "sit on the recycle bin"
 const SIT_ICON = /^(?:capri[,!:]?\s+)?(?:si[ée]ntate|s[uú]bete|ponte|t[uú]mbate|sit|get)\s+(?:en|a|al|encima de(?:l)?|sobre|on|onto)\s+(?:el\s+|la\s+|los\s+|the\s+)?(?:icono\s+(?:de(?:l)?\s+)?|icon\s+(?:of\s+)?)?(.{2,40}?)[.!?]*$/i;
 const keyOf = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// "modo apex", "activa el modo apex", "quita el modo apex"
+const APEX_MODE = /\bmodo apex\b|\bapex mode\b/i;
 // "Capri, me disparan", "me están disparando", "apártate", "quítate": in Apex, out of the way for a minute
 const SHOT_AT = /\bme (?:est[aá]n )?dispar|\bme dan\b|ap[aá]rtate|qu[ií]tate|\bmove\b|get out of the way|i'?m (?:getting|being) shot/i;
 const LEARN_EVERY = 6;   // your messages between her notes about you
@@ -313,6 +315,13 @@ export class Chat {
     if (asked?.kind === 'look') return this.sendLook(text, id);
     if (asked?.kind === 'lol') return this.sendLol(asked, id, spoken);
     if (asked?.kind === 'icon') return this.sendIcon(asked, id, spoken);
+    if (asked?.kind === 'apex') {
+      this.turn = 0;
+      this.panel.setChatBusy(false);
+      if (asked.on) this.apex.start();
+      else this.apex.stop();
+      return undefined;
+    }
     if (asked?.kind === 'shot-at') {
       this.turn = 0;
       this.panel.setChatBusy(false);
@@ -531,6 +540,7 @@ export class Chat {
     const count = text.trim().split(/\s+/).length;
     const lol = lolAsked(text); // League of Legends: accept, ban, pick (lol.js)
     if (lol) return lol;
+    if (this.apex && APEX_MODE.test(text)) return { kind: 'apex', on: !/\b(?:quita|para|apaga|desactiva|sal|stop|off)\b/i.test(text) };
     if (this.apex?.on && SHOT_AT.test(text)) return { kind: 'shot-at' }; // "me disparan": she gets out of the way
     const icon = SIT_ICON.exec(text.trim())?.[1]?.trim(); // "siéntate en la papelera"
     if (icon) return { kind: 'icon', name: icon };
