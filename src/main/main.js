@@ -353,6 +353,7 @@ function rebuildTray() {
     ...(cfg.claude ? [{ label: t.report, click: () => sendCommand('report') }] : []),
     { label: t.talk, click: () => sendCommand('chat') },
     { label: t.voiceTalk, accelerator: 'Ctrl+Alt+Space', click: () => sendCommand('talk') },
+    { label: t.voiceWake, type: 'checkbox', checked: Boolean(cfg.wakeWord), click: (item) => updateConfig({ wakeWord: item.checked }) },
     { label: t.voiceOpen, accelerator: 'Ctrl+Alt+M', type: 'checkbox', checked: Boolean(talkOpen), click: () => sendCommand('talkOpen') },
     {
       label: t.voiceWhich,
@@ -468,7 +469,7 @@ function rebuildTray() {
     },
     {
       label: t.rest,
-      submenu: [['corner', t.restCorner], ['taskbar', t.restTaskbar]].map(([rest, label]) => ({
+      submenu: [['corner', t.restCorner], ['left', t.restLeft]].map(([rest, label]) => ({
         label, type: 'radio', checked: cfg.rest === rest, click: () => updateConfig({ rest }),
       })),
     },
@@ -1165,6 +1166,8 @@ const VISUAL_ONLY = process.env.CAPRI_VISUAL_ONLY === '1';
 function main() {
   // CAPRI is a companion, not a Claude Code monitor: switched off once, after that her menu decides
   if (!config.load().companion) config.save({ claude: false, companion: true });
+  // sitting on the taskbar is gone (a hidden taskbar left her cut in half): her corner instead
+  if (config.load().rest === 'taskbar') config.save({ rest: 'corner' });
   applyRender();
   if (!app.requestSingleInstanceLock()) {
     app.quit();

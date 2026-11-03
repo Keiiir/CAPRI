@@ -237,6 +237,7 @@ async function boot() {
   chat.reactions = reactions;
   const talk = new Talk({ chat, panel, capri, host, brain, voice });
   talk.reactions = reactions;
+  if (config.wakeWord) setTimeout(() => talk.setWake(true), 4000); // "Oye Capri" was on: listening for her name
   // League of Legends (lol.js): what she did in the client, said when it happens
   host.onLolEvent((event) => {
     reactions.lol(event);
@@ -615,6 +616,7 @@ async function boot() {
   });
 
   host.onConfig((cfg) => {
+    if (Boolean(cfg.wakeWord) !== Boolean(talk.wakeOn)) talk.setWake(cfg.wakeWord); // "Oye Capri" turned on or off
     voice.configure(cfg);
     jealousy.enabled = cfg.jealous !== false;
     followOn = cfg.follow !== false;

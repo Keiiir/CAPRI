@@ -12,6 +12,10 @@ const LONGEST_MS = 30000;         // a single turn never runs longer
 const PREROLL = 7;                // frames kept from before you start talking, mic left open (~0.9 s)
 const RESUME_AFTER_MS = 400;      // she's done talking: this long, then she listens again
 const WARM_MS = 20000;            // after you spoke, the mic stays ready this long, so the next press is instant
+const WAKE_QUIET_MS = 700;        // waiting for her name: a phrase ends after this much quiet
+const WAKE_LONGEST_MS = 5000;     // longer than this, it's not someone calling her
+// "oye Capri", "hey Capri", "ok Capri", "eh Capri", "Capri" (and what the ears make of her name), then maybe the ask
+const WAKE = /^\s*(?:(?:oye|oiga|hey|ey|eh|ok|okay|okey|hola|vale)[\s,!.]+)?(?:capri|capi|cabri|gabri|kapri)\b[\s,!.:?]*(.*)$/i;
 const CUT_IN_FRAMES = 3;          // you talking over her this many frames in a row (~0.4 s) cuts her off
 const SENTENCE = /[^.!?¡¿…\n]*[.!?…]+["'»)\]]*(?=\s|$)|[^\n]+\n/g;
 
@@ -87,7 +91,7 @@ export class Talk {
       if (this.openMode) this.setOpen(false);
       if (this.state === 'listening' || this.state === 'waiting') {
         this.state = 'idle';
-        this.closeMic();
+        if (!this.wakeOn) this.closeMic();
         this.panel.el.classList.remove('is-listening');
       }
     };
@@ -112,6 +116,7 @@ export class Talk {
     }
     if (this.state === 'preparing') return this.note(this.w.stillPreparing);
     if (this.state === 'hearing') return;
+    if (this.state === 'waking' || this.state === 'wake-hearing') this.state = 'idle';
     this.hush();
     if (!(await this.ready())) return;
     await this.chat.start();
@@ -144,6 +149,7 @@ export class Talk {
       return undefined;
     }
     if (this.state === 'listening') return this.finish();
+    if (this.state === 'waking' || this.state === 'wake-hearing') this.state = 'idle';
     if (this.state === 'preparing') return this.note(this.w.stillPreparing);
     if (this.state === 'hearing') return undefined;
     this.hush(); // she was talking: you cut in
@@ -183,20 +189,33 @@ export class Talk {
   // ---------- listening ----------
 
   async listen() {
-    const { w } = this;
     clearTimeout(this.coolTimer);
     if (this.mic) {
       this.resume(); // still warm from a moment ago: listening right away
       return;
     }
+    if (!(await this.openMic())) return;
+    this.resume();
+    this.capri.perform?.('curious', this.capri.towardCenter?.() ?? 0);
+  }
+
+  // the mic, open and feeding onFrame (whatever she's doing with it); opened once even if asked twice at the same time
+  openMic() {
+    if (this.mic) return Promise.resolve(true);
+    this.opening ??= this.openMicNow().finally(() => { this.opening = null; });
+    return this.opening;
+  }
+
+  async openMicNow() {
+    if (this.mic) return true;
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false },
       });
     } catch (err) {
-      this.note(`${w.noMic} ${err.message}`);
-      return;
+      this.note(`${this.w.noMic} ${err.message}`);
+      return false;
     }
     const ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
     const source = ctx.createMediaStreamSource(stream);
@@ -210,8 +229,79 @@ export class Talk {
     source.connect(node);
     node.connect(ctx.destination); // a ScriptProcessor only runs while connected (it outputs silence)
     this.mic = { stream, ctx, node, source };
-    this.resume();
-    this.capri.perform?.('curious', this.capri.towardCenter?.() ?? 0);
+    return true;
+  }
+
+  // ---------- "Oye Capri" (her menu): the mic left on, waiting for her name ----------
+
+  async setWake(on) {
+    this.wakeOn = Boolean(on);
+    if (this.wakeOn) {
+      if (this.state === 'idle' && !this.openMode) await this.startWake();
+    } else if (this.state === 'waking' || this.state === 'wake-hearing') {
+      this.state = 'idle';
+      this.closeMic();
+    }
+  }
+
+  async startWake() {
+    if (!this.wakeOn || this.openMode || (this.state !== 'idle' && this.state !== 'waking')) return;
+    if (!(await this.openMic())) return;
+    if (!this.wakeOn || this.openMode || (this.state !== 'idle' && this.state !== 'waking')) return; // changed meanwhile
+    clearTimeout(this.coolTimer);
+    this.state = 'waking';
+    this.frames = [];
+    this.wakeSpoke = 0;
+    this.wakeQuiet = 0;
+  }
+
+  // waiting for her name: a short phrase, then heard to see if it starts with it
+  wakeFrame(input, rms) {
+    // timed in audio, not on the clock (128 ms a frame), so a busy PC can't stretch or squeeze a phrase
+    const loud = rms > Math.max(0.018, this.floor * 3.5);
+    this.frames.push(Float32Array.from(input));
+    if (loud) {
+      this.wakeSpoke = (this.wakeSpoke || 0) + 1;
+      this.wakeQuiet = 0;
+    } else {
+      this.floor = this.floor * 0.95 + rms * 0.05;
+      if (this.wakeSpoke) this.wakeQuiet = (this.wakeQuiet || 0) + 1;
+    }
+    if (!this.wakeSpoke) {
+      if (this.frames.length > PREROLL) this.frames.shift();
+      return;
+    }
+    const frameMs = (FRAME / SAMPLE_RATE) * 1000;
+    const long = this.frames.length * frameMs > WAKE_LONGEST_MS;
+    if (this.wakeQuiet * frameMs >= WAKE_QUIET_MS || long) {
+      const samples = join(this.frames);
+      this.frames = [];
+      this.wakeSpoke = 0;
+      this.wakeQuiet = 0;
+      if (long) return; // a long speech isn't someone calling her: not even heard
+      this.state = 'wake-hearing';
+      this.host.speechHear(samples).then((res) => this.woken(res?.ok ? res.text : ''));
+    }
+  }
+
+  async woken(text) {
+    if (this.state !== 'wake-hearing') return;
+    const m = WAKE.exec(text || '');
+    if (!m) {
+      this.state = 'waking';
+      return;
+    }
+    const rest = m[1].trim();
+    this.state = 'idle';
+    this.reactions?.listening();
+    if (!(await this.ready())) return this.startWake();
+    await this.chat.start();
+    if (!this.chat.open) return this.startWake();
+    if (this.chat.turn) this.chat.stopTurn();
+    this.hush();
+    // "Oye Capri, acepta la partida": said in one go. "Oye Capri": she listens for what comes next.
+    if (rest.split(/\s+/).length >= 2) return this.chat.send(rest, { spoken: true });
+    return this.listen();
   }
 
   // listening (again): a fresh sentence
@@ -233,6 +323,7 @@ export class Talk {
     for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
     const rms = Math.sqrt(sum / input.length);
     if (this.state === 'waiting') return this.cutIn(input, rms);
+    if (this.state === 'waking') return this.wakeFrame(input, rms);
     if (this.state !== 'listening') return undefined; // mic warm but nobody asked to listen
     this.frames.push(Float32Array.from(input));
     this.level = Math.min(1, rms * 12);
@@ -280,7 +371,7 @@ export class Talk {
   coolDown() {
     clearTimeout(this.coolTimer);
     this.coolTimer = setTimeout(() => {
-      if (!this.openMode && this.state !== 'listening') this.closeMic();
+      if (!this.openMode && !this.wakeOn && this.state !== 'listening') this.closeMic();
     }, WARM_MS);
   }
 
@@ -499,6 +590,16 @@ export class Talk {
 
   // her voice (or yours while she listens) moves her: read every frame
   tick() {
+    // "Oye Capri" on, nothing going on: waiting for her name again
+    if (this.wakeOn && !this.openMode && this.state === 'idle') {
+      const quiet = !this.chat.turn && !this.playing && !this.queue.length;
+      if (!quiet) this.wakeAt = 0;
+      else if (!this.wakeAt) this.wakeAt = performance.now();
+      else if (performance.now() - this.wakeAt > RESUME_AFTER_MS) {
+        this.wakeAt = 0;
+        this.startWake();
+      }
+    }
     // mic open, her turn over (answered, and said out loud): listening again
     if (this.openMode && this.state === 'waiting' && this.mic) {
       const quiet = !this.chat.turn && !this.playing && !this.queue.length;

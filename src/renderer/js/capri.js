@@ -321,8 +321,8 @@ export class Capri {
     const s = this.scale;
     const side = 150 * s + 30;
     switch (name) {
-      case 'post':
-        return { x: w - side - 30, y: this.floor };
+      case 'post': // her corner: bottom right, or bottom left if you picked that in her menu
+        return this.restOn === 'left' ? { x: side + 90, y: this.floor } : { x: w - side - 30, y: this.floor };
       case 'stage':
         return { x: w * 0.5 + rand(-w * 0.12, w * 0.12), y: this.floor };
       case 'chip': // next to her biochip, bottom left
