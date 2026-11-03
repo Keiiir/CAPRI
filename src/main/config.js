@@ -26,7 +26,10 @@ const DEFAULTS = {
   myLines: [],       // lines of yours she says now and then, with hers
   memories: [],      // things you asked her to remember (her chat)
   claudeMode: 'default', // Claude Code's permission mode in her chat: 'default' only reads, 'acceptEdits' edits without asking
-  claude: true,      // she watches Claude Code (off: she just keeps you company, no word of it)
+  claude: false,     // she watches Claude Code (off, the default here: she's your companion, no word of it)
+  voice: 'dora',     // her voice out loud (speech.js CHOICES)
+  voiceDigital: false, // her voice with the construct effect
+  companion: false,  // set once she's been switched to companion mode (main.js), so a later choice of yours stands
   rest: 'corner',    // where she rests when nothing's going on: 'corner', or 'taskbar' (sitting on it)
   motion: 'auto',    // her animations: 'auto' (like Windows' animation effects), 'full' or 'reduced'
   motionAsked: false, // she asked once, Windows' animations being off, whether to move anyway

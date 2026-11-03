@@ -72,5 +72,6 @@ contextBridge.exposeInMainWorld('host', {
   speechPrepare: () => ipcRenderer.invoke('speech:prepare'),
   speechHear: (samples) => ipcRenderer.invoke('speech:hear', samples),
   speechSay: (text) => ipcRenderer.invoke('speech:say', text),
+  speechOpen: (on) => ipcRenderer.send('speech:open', Boolean(on)),
   onSpeechProgress: on('speech:progress'),
 });

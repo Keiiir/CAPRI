@@ -705,6 +705,9 @@ async function boot() {
       case 'talk': // Ctrl+Alt+Space, or "Talk to her out loud" in her menu
         talk.toggle();
         break;
+      case 'talkOpen': // Ctrl+Alt+M, or "Keep talking (mic open)" in her menu
+        talk.toggleOpen();
+        break;
       case 'report': // "Mission report" in her menu
         if (capri.stowed) {
           host.setConfig({ visible: true });

@@ -38,6 +38,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 let overlay = null;
+let talkOpen = false; // her mic left open (talk.js tells us), shown ticked in her menu
 let tray = null;
 let trayMenu = null; // also what she opens when you right-click her
 let demoTimer = null;
@@ -330,6 +331,20 @@ function rebuildTray() {
     ...(cfg.claude ? [{ label: t.report, click: () => sendCommand('report') }] : []),
     { label: t.talk, click: () => sendCommand('chat') },
     { label: t.voiceTalk, accelerator: 'Ctrl+Alt+Space', click: () => sendCommand('talk') },
+    { label: t.voiceOpen, accelerator: 'Ctrl+Alt+M', type: 'checkbox', checked: Boolean(talkOpen), click: () => sendCommand('talkOpen') },
+    {
+      label: t.voiceWhich,
+      submenu: [
+        ...Object.entries(speech.CHOICES).map(([id, choice]) => ({
+          label: id === 'piper' ? t.voicePlain : choice.label,
+          type: 'radio',
+          checked: (cfg.voice || speech.DEFAULT_VOICE) === id,
+          click: () => updateConfig({ voice: id }),
+        })),
+        { type: 'separator' },
+        { label: t.voiceDigital, type: 'checkbox', checked: Boolean(cfg.voiceDigital), click: (item) => updateConfig({ voiceDigital: item.checked }) },
+      ],
+    },
     { label: t.lookNow, click: () => sendCommand('look') },
     {
       label: t.reminders,
@@ -785,16 +800,21 @@ function registerIpc() {
   ipcMain.on('chat:ollama', () => shell.openExternal(OLLAMA_SITE));
   // talking out loud (speech.js): her ears and her voice, on this PC
   const speechLang = () => resolveLang(config.load().lang);
-  ipcMain.handle('speech:status', () => speech.status(speechLang()));
+  const speechVoice = () => config.load().voice;
+  ipcMain.handle('speech:status', () => speech.status(speechLang(), speechVoice()));
   ipcMain.handle('speech:prepare', async () => {
     try {
       const lang = speechLang();
-      await speech.prepare(lang, (p) => overlay?.webContents.send('speech:progress', p));
-      await speech.warm(lang);
+      await speech.prepare(lang, speechVoice(), (p) => overlay?.webContents.send('speech:progress', p));
+      await speech.warm(lang, speechVoice());
       return { ok: true };
     } catch (err) {
       return { ok: false, error: err.message };
     }
+  });
+  ipcMain.on('speech:open', (_e, on) => {
+    talkOpen = Boolean(on);
+    rebuildTray();
   });
   ipcMain.handle('speech:hear', async (_e, samples) => {
     try {
@@ -805,7 +825,8 @@ function registerIpc() {
   });
   ipcMain.handle('speech:say', async (_e, text) => {
     try {
-      const audio = await speech.say(text, speechLang());
+      const cfg = config.load();
+      const audio = await speech.say(text, speechLang(), { voice: cfg.voice, digital: cfg.voiceDigital });
       return audio ? { ok: true, samples: audio.samples, sampleRate: audio.sampleRate } : { ok: true, samples: null };
     } catch (err) {
       return { ok: false, error: err.message };
@@ -1050,6 +1071,8 @@ function applyRender() {
 const VISUAL_ONLY = process.env.CAPRI_VISUAL_ONLY === '1';
 
 function main() {
+  // CAPRI is a companion, not a Claude Code monitor: switched off once, after that her menu decides
+  if (!config.load().companion) config.save({ claude: false, companion: true });
   applyRender();
   if (!app.requestSingleInstanceLock()) {
     app.quit();
@@ -1087,7 +1110,9 @@ function main() {
     // talking to her out loud: press to talk, she stops listening when you stop (or press it again)
     if (!globalShortcut.register('Control+Alt+Space', () => sendCommand('talk'))) console.warn('[capri] Ctrl+Alt+Space is taken');
     speech.init({ dir: path.join(app.getPath('userData'), 'speech'), fetch: (url) => net.fetch(url) });
-    setTimeout(() => speech.warm(resolveLang(config.load().lang)).catch(() => {}), 8000); // her ears ready before you speak
+    setTimeout(() => speech.warm(resolveLang(config.load().lang), config.load().voice).catch(() => {}), 8000); // her ears ready before you speak
+    // the mic left open: you and her talk on and on, no key per sentence
+    if (!globalShortcut.register('Control+Alt+M', () => sendCommand('talkOpen'))) console.warn('[capri] Ctrl+Alt+M is taken');
     if (!VISUAL_ONLY) {
       llm.restoreClaude(readMemory().claude);
       refreshModels();

@@ -588,7 +588,7 @@ export const LINES = {
     },
     welcome: {
       hi: 'Hey, I’m Capri.',
-      alone: 'No Claude Code here, no work: I’ll just hang out on your desktop with you.',
+      alone: 'I live on your desktop and keep you company. Press Ctrl+Alt+Space and talk to me out loud.',
       about: 'I live on your desktop and react to what Claude Code does on this PC. Without it, I just hang out here, and that’s fine too.',
       connect: 'Want me to plug into Claude Code? One click, then close Claude Code completely and open it again.',
       noClaude: 'I can’t find Claude Code on this PC (it needs a Claude subscription). Without it, I’ll just hang out and live my life.',
@@ -934,7 +934,7 @@ export const LINES = {
     },
     welcome: {
       hi: 'Hola, soy Capri.',
-      alone: 'Aquí no hay Claude Code ni trabajo: me quedo en tu escritorio contigo.',
+      alone: 'Vivo en tu escritorio y me quedo contigo. Pulsa Ctrl+Alt+Space y háblame en voz alta.',
       about: 'Vivo en tu escritorio y reacciono a lo que hace Claude Code en este PC. Sin él, simplemente ando por aquí, y también está bien.',
       connect: '¿Quieres que me conecte a Claude Code? Un clic, y luego cierra Claude Code por completo y vuelve a abrirlo.',
       noClaude: 'No encuentro Claude Code en este PC (necesita una suscripción de Claude). Sin él, me quedo aquí viviendo mi vida.',

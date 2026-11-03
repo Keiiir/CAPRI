@@ -1,17 +1,25 @@
 // Talking to her out loud: Ctrl+Alt+Space (or her menu) and you speak; she stops listening when you go
 // quiet (or press it again), hears you on your PC (speech.js), answers in her chat as usual, and says
 // it out loud, sentence by sentence as it comes in. Press it while she talks and she stops to listen.
+// Ctrl+Alt+M leaves the mic open instead: you just talk, she answers, and she listens again once she's
+// done (she doesn't listen while she talks, so she never hears herself). Ctrl+Alt+M again closes it.
 
 const SAMPLE_RATE = 16000;
 const FRAME = 2048;               // samples per mic frame (128 ms)
 const QUIET_AFTER_MS = 1300;      // this long without your voice after you spoke: you're done
 const NOTHING_AFTER_MS = 8000;    // nothing said at all in this long: she gives up
 const LONGEST_MS = 30000;         // a single turn never runs longer
+const PREROLL = 4;                // frames kept from before you start talking, mic left open (~0.5 s)
+const RESUME_AFTER_MS = 400;      // she's done talking: this long, then she listens again
 const SENTENCE = /[^.!?¡¿…\n]*[.!?…]+["'»)\]]*(?=\s|$)|[^\n]+\n/g;
 
 const WORDS = {
   es: {
     listening: 'Te escucho… (Ctrl+Alt+Space para enviar)',
+    open: 'Micro abierto: habla cuando quieras (Ctrl+Alt+M lo cierra)',
+    openOn: 'Micro abierto. Te escucho todo el rato hasta que pulses Ctrl+Alt+M.',
+    openOff: 'Micro cerrado.',
+    busy: 'Te escucho cuando acabe de hablar…',
     hearing: 'Procesando lo que has dicho…',
     nothing: 'No te he oído nada, choom. Prueba otra vez.',
     noMic: 'No puedo abrir tu micrófono:',
@@ -25,6 +33,10 @@ const WORDS = {
   },
   en: {
     listening: 'Listening… (Ctrl+Alt+Space to send)',
+    open: 'Mic open: talk whenever you like (Ctrl+Alt+M closes it)',
+    openOn: 'Mic open. I’m listening until you press Ctrl+Alt+M.',
+    openOff: 'Mic closed.',
+    busy: 'I’ll listen once I’m done talking…',
     hearing: 'Working out what you said…',
     nothing: "Didn't catch a thing, choom. Try again.",
     noMic: "Can't open your mic:",
@@ -45,7 +57,9 @@ export class Talk {
     this.capri = capri;
     this.host = host;
     this.brain = brain;
-    this.state = 'idle'; // idle, preparing, listening, hearing
+    this.state = 'idle'; // idle, preparing, listening, hearing, waiting (mic open, her turn)
+    this.openMode = false; // the mic left open (Ctrl+Alt+M)
+    this.doneAt = 0;       // when she last went quiet, mic open
     this.mic = null;     // { stream, ctx, node, source }
     this.frames = [];
     this.out = null;     // her voice: { ctx, analyser, data }
@@ -59,7 +73,8 @@ export class Talk {
     chat.onAnswer = (answer, info) => this.onAnswer(answer, info);
     chat.onClosed = () => {
       this.hush();
-      if (this.state === 'listening') {
+      if (this.openMode) this.setOpen(false);
+      if (this.state === 'listening' || this.state === 'waiting') {
         this.state = 'idle';
         this.closeMic();
         this.panel.el.classList.remove('is-listening');
@@ -72,8 +87,48 @@ export class Talk {
     return WORDS[this.brain.lang] || WORDS.en;
   }
 
+  // Ctrl+Alt+M: the mic left open, or closed again
+  async toggleOpen() {
+    if (this.openMode) {
+      this.setOpen(false);
+      this.hush();
+      this.closeMic();
+      this.state = 'idle';
+      this.panel.el.classList.remove('is-listening');
+      this.restorePlaceholder();
+      this.note(this.w.openOff);
+      return;
+    }
+    if (this.state === 'preparing' || this.state === 'hearing') return;
+    this.hush();
+    if (!(await this.ready())) return;
+    await this.chat.start();
+    if (!this.chat.open) return;
+    if (this.chat.turn) this.chat.stopTurn();
+    this.closeMic();
+    this.setOpen(true);
+    this.note(this.w.openOn);
+    await this.listen();
+    if (!this.mic) this.setOpen(false); // no mic after all
+  }
+
+  setOpen(on) {
+    this.openMode = on;
+    this.host.speechOpen?.(on);
+  }
+
   // Ctrl+Alt+Space
   async toggle() {
+    if (this.openMode) {
+      // mic open: cut her off and listen, or send what you said right now
+      if (this.speaking || this.state === 'waiting') {
+        this.hush();
+        this.chat.stopTurn();
+        return this.resume();
+      }
+      if (this.state === 'listening' && this.spokeAt) return this.finish();
+      return undefined;
+    }
     if (this.state === 'listening') return this.finish();
     if (this.state === 'preparing' || this.state === 'hearing') return undefined;
     this.hush(); // she was talking: you cut in
@@ -135,14 +190,23 @@ export class Talk {
     source.connect(node);
     node.connect(ctx.destination); // a ScriptProcessor only runs while connected (it outputs silence)
     this.mic = { stream, ctx, node, source };
-    this.state = 'listening';
-    this.panel.el.classList.add('is-listening');
-    this.placeholder(w.listening);
+    this.resume();
     this.capri.perform?.('curious', this.capri.towardCenter?.() ?? 0);
   }
 
+  // listening (again): a fresh sentence
+  resume() {
+    this.frames = [];
+    this.started = performance.now();
+    this.spokeAt = 0;
+    this.lastVoice = 0;
+    this.state = 'listening';
+    this.panel.el.classList.add('is-listening');
+    this.placeholder(this.openMode ? this.w.open : this.w.listening);
+  }
+
   onFrame(input) {
-    if (this.state !== 'listening') return;
+    if (this.state !== 'listening') return; // mic open while she talks: she doesn't hear herself
     this.frames.push(Float32Array.from(input));
     let sum = 0;
     for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
@@ -155,6 +219,12 @@ export class Talk {
       this.lastVoice = now;
     } else {
       this.floor = this.floor * 0.95 + rms * 0.05;
+    }
+    if (this.openMode && !this.spokeAt) {
+      // waiting for you to start: only the last moment before you do is kept
+      if (this.frames.length > PREROLL) this.frames.shift();
+      this.started = now;
+      return;
     }
     const elapsed = now - this.started;
     if (this.spokeAt && now - this.lastVoice > QUIET_AFTER_MS) this.finish();
@@ -176,8 +246,9 @@ export class Talk {
     if (this.state !== 'listening') return;
     const { w } = this;
     const spoke = Boolean(this.spokeAt);
+    const open = this.openMode;
     this.state = 'hearing';
-    this.closeMic();
+    if (!open) this.closeMic();
     this.level = 0;
     this.panel.el.classList.remove('is-listening');
     const samples = join(this.frames);
@@ -188,13 +259,23 @@ export class Talk {
       this.note(w.nothing);
       return;
     }
-    this.placeholder(w.hearing);
+    this.placeholder(open ? w.busy : w.hearing);
     const res = await this.host.speechHear(samples);
-    this.state = 'idle';
-    this.restorePlaceholder();
-    if (!res.ok) return this.note(`${w.failed} ${res.error}`);
-    if (!res.text) return this.note(w.nothing);
-    return this.chat.send(res.text, { spoken: true });
+    if (open && !this.openMode) return; // closed meanwhile
+    if (!open) {
+      this.state = 'idle';
+      this.restorePlaceholder();
+    }
+    if (!res.ok || !res.text) {
+      if (open) return this.resume(); // nothing worth answering: back to listening
+      return this.note(res.ok ? w.nothing : `${w.failed} ${res.error}`);
+    }
+    if (open) {
+      this.state = 'waiting';
+      this.doneAt = 0;
+    }
+    await this.chat.send(res.text, { spoken: true });
+    return undefined;
   }
 
   // ---------- her voice ----------
@@ -311,6 +392,13 @@ export class Talk {
 
   // her voice (or yours while she listens) moves her: read every frame
   tick() {
+    // mic open, her turn over (answered, and said out loud): listening again
+    if (this.openMode && this.state === 'waiting' && this.mic) {
+      const quiet = !this.chat.turn && !this.playing && !this.queue.length;
+      if (!quiet) this.doneAt = 0;
+      else if (!this.doneAt) this.doneAt = performance.now();
+      else if (performance.now() - this.doneAt > RESUME_AFTER_MS) this.resume();
+    }
     let level = 0;
     if (this.playing && this.out) {
       const { analyser, data } = this.out;

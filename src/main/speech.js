@@ -3,7 +3,7 @@
 // Her ears and her voice, on your PC: no key, no account, nothing sent anywhere.
 // Ears: NVIDIA Canary 180M Flash for Spanish, English, French and German, told which one you speak so a short
 // "Hola, Capri" is never heard as French (CC-BY-4.0); Parakeet TDT 0.6B v3 for her other languages (CC-BY-4.0).
-// Voice: a Piper voice per language (es_ES sharvard, its female speaker, CC-BY-3.0).
+// Voice: Kokoro-82M v1.0 (Apache-2.0), one of its voices speaking her language, or the plainer Piper voices.
 // Both run with sherpa-onnx (Apache-2.0). The models are downloaded once, the first time you talk to her,
 // from sherpa-onnx's GitHub releases, into her data folder.
 
@@ -37,6 +37,29 @@ const PARAKEET = {
 };
 
 // her voice in each language she can speak out loud; any other language falls back to English
+// Kokoro: one model, many voices (speaker ids from its voices.bin), any of them speaking her language
+const KOKORO = {
+  id: 'voice',
+  engine: 'kokoro',
+  folder: 'kokoro-multi-lang-v1_0',
+  url: `${RELEASES}/tts-models/kokoro-multi-lang-v1_0.tar.bz2`,
+  size: 349886476,
+  check: 'voices.bin',
+};
+const KOKORO_LANG = { es: 'es', en: 'en-us', fr: 'fr-fr', pt: 'pt-br', it: 'it' };
+
+// the voices to pick from in her menu
+const CHOICES = {
+  dora: { label: 'Dora', sid: 28 },
+  bella: { label: 'Bella', sid: 2 },
+  nicole: { label: 'Nicole', sid: 6 },
+  sky: { label: 'Sky', sid: 10 },
+  alpha: { label: 'Alpha', sid: 37 },
+  heart: { label: 'Heart', sid: 3 },
+  piper: { label: 'Piper' },
+};
+const DEFAULT_VOICE = 'dora';
+
 const VOICES = {
   es: {
     id: 'voice-es',
@@ -75,7 +98,9 @@ function engine() {
   return sherpa;
 }
 
-const voiceFor = (lang) => VOICES[lang] || VOICES.en;
+const piperFor = (lang) => VOICES[lang] || VOICES.en;
+const choiceOf = (name) => (CHOICES[name] ? name : DEFAULT_VOICE);
+const voiceFor = (lang, name) => (choiceOf(name) === 'piper' ? piperFor(lang) : KOKORO);
 const earsFor = (lang) => (CANARY.langs.includes(lang) ? CANARY : PARAKEET);
 const complete = (folder) => Boolean(folder) && fs.existsSync(path.join(folder, 'tokens.txt'));
 function folderOf(model) {
@@ -86,8 +111,8 @@ function folderOf(model) {
 }
 const present = (model) => fs.existsSync(path.join(folderOf(model), model.check)) && complete(folderOf(model));
 
-function status(lang) {
-  const voice = voiceFor(lang);
+function status(lang, name) {
+  const voice = voiceFor(lang, name);
   let engineOk = true;
   let engineError = null;
   try {
@@ -108,13 +133,13 @@ function status(lang) {
 }
 
 // Download what's missing for this language. onProgress({ id, got, total, step }) as it goes.
-function prepare(lang, onProgress = () => {}) {
+function prepare(lang, name, onProgress = () => {}) {
   if (downloading) return downloading;
-  const missing = [earsFor(lang), voiceFor(lang)].filter((m) => !present(m));
+  const missing = [earsFor(lang), voiceFor(lang, name)].filter((m) => !present(m));
   downloading = (async () => {
     fs.mkdirSync(dir, { recursive: true });
     for (const model of missing) await fetchModel(model, onProgress);
-    return status(lang);
+    return status(lang, name);
   })().finally(() => { downloading = null; });
   return downloading;
 }
@@ -195,13 +220,25 @@ function loadEars(lang) {
   return ears.get(key);
 }
 
-function loadVoice(lang) {
-  const voice = voiceFor(lang);
-  const key = voice.id;
+function loadVoice(lang, name) {
+  const voice = voiceFor(lang, name);
+  const key = voice.engine === 'kokoro' ? `kokoro:${KOKORO_LANG[lang] || 'en-us'}` : voice.id;
   if (!voices.has(key)) {
     const P = folderOf(voice);
-    const loading = engine().OfflineTts.createAsync({
-      model: {
+    const model = voice.engine === 'kokoro'
+      ? {
+        kokoro: {
+          model: path.join(P, 'model.onnx'),
+          voices: path.join(P, 'voices.bin'),
+          tokens: path.join(P, 'tokens.txt'),
+          dataDir: path.join(P, 'espeak-ng-data'),
+          lexicon: path.join(P, 'lexicon-us-en.txt'),
+          lang: KOKORO_LANG[lang] || 'en-us',
+        },
+        numThreads: 4,
+        debug: 0,
+      }
+      : {
         vits: {
           model: path.join(P, voice.model),
           tokens: path.join(P, 'tokens.txt'),
@@ -209,9 +246,8 @@ function loadVoice(lang) {
         },
         numThreads: 2,
         debug: 0,
-      },
-      maxNumSentences: 1,
-    });
+      };
+    const loading = engine().OfflineTts.createAsync({ model, maxNumSentences: 1 });
     loading.catch(() => voices.delete(key));
     voices.set(key, loading);
   }
@@ -219,9 +255,9 @@ function loadVoice(lang) {
 }
 
 // Load both ahead of time, so the first thing you say isn't slow.
-async function warm(lang) {
-  if (!status(lang).ok) return false;
-  await Promise.all([loadEars(lang), loadVoice(lang)]);
+async function warm(lang, name) {
+  if (!status(lang, name).ok) return false;
+  await Promise.all([loadEars(lang), loadVoice(lang, name)]);
   return true;
 }
 
@@ -239,13 +275,40 @@ const HEARD_AS = /^(?:capi|cabri|gapri|gabri|kapri|kabri|caprí|caprín|capri|ca
 const named = (text) => text.replace(/[\p{L}]+/gu, (word) => (HEARD_AS.test(word) ? 'Capri' : word));
 
 // One sentence of hers, out loud: float samples and their rate.
-async function say(text, lang, { speed = 1 } = {}) {
+async function say(text, lang, { voice: name, digital = false, speed = 1 } = {}) {
   const spoken = speakable(text);
   if (!spoken) return null;
-  const tts = await loadVoice(lang);
+  const tts = await loadVoice(lang, name);
+  const choice = choiceOf(name);
+  const sid = choice === 'piper' ? piperFor(lang).sid : CHOICES[choice].sid;
   // enableExternalBuffer off: Electron's memory cage refuses buffers made outside V8
-  const audio = await tts.generateAsync({ text: spoken, sid: voiceFor(lang).sid, speed, enableExternalBuffer: false });
-  return { samples: audio.samples, sampleRate: audio.sampleRate };
+  const audio = await tts.generateAsync({ text: spoken, sid, speed, enableExternalBuffer: false });
+  const samples = digital ? construct(audio.samples, audio.sampleRate) : audio.samples;
+  return { samples, sampleRate: audio.sampleRate };
+}
+
+// Her "construct" sound: a second, higher voice under hers, a short slapback, a little bit-crush and a
+// ring-modulated shimmer. Many minds in one.
+function construct(x, rate) {
+  const n = x.length;
+  const out = new Float32Array(n);
+  const delay = Math.round(rate * 0.018);
+  const ratio = 1.12;
+  let peak = 0;
+  for (let i = 0; i < n; i++) {
+    const at = i * ratio;
+    const j = Math.floor(at);
+    const higher = j + 1 < n ? x[j] + (x[j + 1] - x[j]) * (at - j) : 0;
+    const echo = i >= delay ? x[i - delay] : 0;
+    const crushed = Math.round(x[i] * 48) / 48;
+    const ring = x[i] * Math.sin((2 * Math.PI * 55 * i) / rate);
+    const v = 0.75 * x[i] + 0.22 * higher + 0.25 * echo + 0.12 * (crushed - x[i]) + 0.1 * ring;
+    out[i] = v;
+    if (Math.abs(v) > peak) peak = Math.abs(v);
+  }
+  const gain = peak > 0 ? 0.9 / peak : 1;
+  for (let i = 0; i < n; i++) out[i] *= gain;
+  return out;
 }
 
 // What reads well out loud: no tags, links, markdown or emoji.
@@ -259,4 +322,4 @@ function speakable(text) {
     .trim();
 }
 
-module.exports = { init, status, prepare, warm, hear, say, speakable, named, VOICES, CANARY, PARAKEET };
+module.exports = { init, status, prepare, warm, hear, say, speakable, named, construct, CHOICES, DEFAULT_VOICE, VOICES, KOKORO, CANARY, PARAKEET };
