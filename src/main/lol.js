@@ -232,11 +232,33 @@ async function step(done = null) {
   }
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const POLL_MS = 400;
+const CONFIRM_MS = 3000; // the client takes a moment to show a ban or pick as done
+const TRIES = 4;
+
+// Draft (normals, ranked): first a planning phase, where you only show who you'll pick, then bans, then picks in turn.
+// Blind pick and practice have no bans. Each action is done only on your turn, and only counts once the client shows it.
 async function champSelect(said) {
   const session = (await call('GET', '/lol-champ-select/v1/session')).data;
   if (!session?.actions) return;
   const me = session.localPlayerCellId;
+  const timer = session.timer?.phase || ''; // PLANNING, BAN_PICK, FINALIZATION
   const mine = session.actions.flat().filter((a) => a.actorCellId === me);
+  const hover = async () => {
+    const pick = mine.find((a) => a.type === 'pick' && !a.completed);
+    if (want.pick && !want.hovered && pick && pick.championId !== want.pick.id) {
+      const res = await call('PATCH', `/lol-champ-select/v1/session/actions/${pick.id}`, { championId: want.pick.id });
+      if (res.status < 300) want.hovered = true;
+    }
+  };
+  if (timer === 'PLANNING') return hover();
+  if (timer === 'FINALIZATION') {
+    // nothing left to do: whatever didn't happen is said once
+    if (want.ban && !want.banDone) { want.banDone = true; said({ what: 'banFailed', champion: want.ban.name, why: 'time' }); }
+    if (want.pick && !want.pickDone) { want.pickDone = true; said({ what: 'pickFailed', champion: want.pick.name, why: 'time' }); }
+    return undefined;
+  }
   const run = async (type, champ, doneKey) => {
     if (!champ || want[doneKey]) return;
     const action = mine.find((a) => a.type === type && !a.completed);
@@ -244,27 +266,41 @@ async function champSelect(said) {
       if (mine.some((a) => a.type === type && a.completed)) want[doneKey] = true; // done by hand
       return;
     }
-    if (!action.isInProgress) {
-      // not your turn yet: her pick shown in your slot meanwhile
-      if (type === 'pick' && !want.hovered && action.championId !== champ.id) {
-        await call('PATCH', `/lol-champ-select/v1/session/actions/${action.id}`, { championId: champ.id });
-        want.hovered = true;
-      }
+    if (!action.isInProgress) return; // not your turn yet
+    // banned, picked or not owned: said once, not tried forever
+    const allowed = (await call('GET', `/lol-champ-select/v1/${type === 'ban' ? 'bannable' : 'pickable'}-champion-ids`)).data;
+    if (Array.isArray(allowed) && allowed.length && !allowed.includes(champ.id)) {
+      want[doneKey] = true;
+      said({ what: type === 'ban' ? 'banFailed' : 'pickFailed', champion: champ.name, why: 'taken' });
       return;
     }
-    const res = await call('PATCH', `/lol-champ-select/v1/session/actions/${action.id}`, { championId: champ.id, completed: true });
-    const after = (await call('GET', '/lol-champ-select/v1/session')).data;
-    const checked = after?.actions?.flat().find((a) => a.id === action.id);
-    if (res.status < 300 && checked?.completed && checked.championId === champ.id) {
+    const key = `${doneKey}Tries`;
+    want[key] = (want[key] || 0) + 1;
+    let res = await call('PATCH', `/lol-champ-select/v1/session/actions/${action.id}`, { championId: champ.id, completed: true });
+    if (res.status >= 300) {
+      // some queues want the champion first, then "complete" on its own
+      await call('PATCH', `/lol-champ-select/v1/session/actions/${action.id}`, { championId: champ.id });
+      res = await call('POST', `/lol-champ-select/v1/session/actions/${action.id}/complete`);
+    }
+    for (let waited = 0; waited <= CONFIRM_MS; waited += POLL_MS) {
+      const after = (await call('GET', '/lol-champ-select/v1/session')).data;
+      const checked = after?.actions?.flat().find((a) => a.id === action.id);
+      if (checked?.completed && checked.championId === champ.id) {
+        want[doneKey] = true;
+        said({ what: type === 'ban' ? 'banned' : 'picked', champion: champ.name });
+        return;
+      }
+      await sleep(POLL_MS);
+    }
+    if (want[key] >= TRIES) {
       want[doneKey] = true;
-      said({ what: type === 'ban' ? 'banned' : 'picked', champion: champ.name });
-    } else {
-      want[doneKey] = true; // banned or taken already: said once, not tried forever
       said({ what: type === 'ban' ? 'banFailed' : 'pickFailed', champion: champ.name, why: res.data?.message || `${res.status}` });
     }
   };
+  await hover();
   await run('ban', want.ban, 'banDone');
   await run('pick', want.pick, 'pickDone');
+  return undefined;
 }
 
 module.exports = { init, order, cancel, champion, keyOf };

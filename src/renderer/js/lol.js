@@ -36,8 +36,8 @@ const LINES = {
     accepted: 'Partida aceptada. Ni se te ocurra esquivar.',
     banned: (c) => `${c} baneada. De nada.`,
     picked: (c) => `${c} fijada. Ahora no me hagas quedar mal.`,
-    banFailed: (c) => `No he podido banear a ${c}, alguien se me adelantó.`,
-    pickFailed: (c) => `${c} no se puede coger, está baneada o pillada. Elige otra rápido.`,
+    banFailed: (c, why) => (why === 'time' ? `Se acabó el tiempo y no he podido banear a ${c}.` : why === 'taken' ? `${c} ya está baneada, alguien se me adelantó.` : `No he podido banear a ${c}, el cliente no me ha dejado.`),
+    pickFailed: (c, why) => (why === 'time' ? `Se acabó el tiempo para coger a ${c}.` : why === 'taken' ? `${c} está baneada o pillada. Elige otra rápido.` : `No he podido fijar a ${c}, el cliente no me ha dejado.`),
     ingame: 'Dentro. A por ellos.',
     cancelled: 'Vale, ya no toco nada de tu partida.',
   },
@@ -51,8 +51,8 @@ const LINES = {
     accepted: "Match accepted. Don't you dare dodge.",
     banned: (c) => `${c} banned. You're welcome.`,
     picked: (c) => `${c} locked in. Don't make me look bad.`,
-    banFailed: (c) => `Couldn't ban ${c}, someone beat me to it.`,
-    pickFailed: (c) => `${c} is banned or taken. Pick someone else, quick.`,
+    banFailed: (c, why) => (why === 'time' ? `Ran out of time to ban ${c}.` : why === 'taken' ? `${c} is already banned, someone beat me to it.` : `Couldn't ban ${c}, the client wouldn't let me.`),
+    pickFailed: (c, why) => (why === 'time' ? `Ran out of time to pick ${c}.` : why === 'taken' ? `${c} is banned or taken. Pick someone else, quick.` : `Couldn't lock ${c}, the client wouldn't let me.`),
     ingame: "We're in. Go get them.",
     cancelled: "Fine, I'm not touching your match.",
   },
@@ -79,7 +79,7 @@ export function orderLine(res, lang) {
 export function eventLine(e, lang) {
   const t = linesFor(lang);
   const say = t[e.what];
-  if (typeof say === 'function') return say(e.champion);
+  if (typeof say === 'function') return say(e.champion, e.why);
   return say || '';
 }
 
