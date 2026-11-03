@@ -859,6 +859,11 @@ function registerIpc() {
   // League of Legends (lol.js): accept the match, ban and pick, through the client's local API
   // the icons on your desktop (desktop.js), to sit on one
   ipcMain.handle('desktop:icons', () => (overlay ? desktop.icons(overlay.getBounds()) : []));
+  // Apex (apex.js): she watches the corner of your screen, and stays out of screen captures meanwhile
+  ipcMain.handle('apex:capture', (_e, on) => {
+    overlay?.setContentProtection(Boolean(on));
+    return true;
+  });
   ipcMain.handle('lol:order', (_e, ask) => lol.order(ask || {}));
   ipcMain.on('lol:cancel', () => lol.cancel());
   ipcMain.handle('speech:hear', async (_e, samples) => {
@@ -1178,6 +1183,13 @@ function main() {
     globalShortcut.register('Control+Alt+C', () => toggleVisible());
     // talking to her out loud: press to talk, she stops listening when you stop (or press it again)
     if (!globalShortcut.register('Control+Alt+Space', () => sendCommand('talk'))) console.warn('[capri] Ctrl+Alt+Space is taken');
+    // the screen she's on, for her Apex watch (getDisplayMedia, apex.js): no picker, only that screen, no sound
+    overlay?.webContents.session.setDisplayMediaRequestHandler((_req, callback) => {
+      desktopCapturer.getSources({ types: ['screen'] }).then((sources) => {
+        const id = String(targetDisplay().id);
+        callback({ video: sources.find((s) => String(s.display_id) === id) || sources[0] });
+      }).catch(() => callback({}));
+    });
     lol.init({ onEvent: (event) => overlay?.webContents.send('lol:event', event) });
     speech.init({ dir: path.join(app.getPath('userData'), 'speech'), fetch: (url, options) => net.fetch(url, options) });
     setTimeout(() => speech.warm(resolveLang(config.load().lang), config.load().voice).catch(() => {}), 8000); // her ears ready before you speak

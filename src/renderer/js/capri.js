@@ -61,6 +61,7 @@ export class Capri {
     this.wander = true;
     this.possessWindows = true; // tray: "Possess my windows"
     this.icons = [];        // the icons on the desktop (desktop.js), seats like the windows' top edges
+    this.hudSeats = [];     // in Apex (apex.js): the shield cells' slot and your banner, seats over the game
     this.restOn = 'corner'; // where she rests when nothing's going on: her corner, or 'taskbar' (her menu)
     this.nextHome = 0;
     this.dragging = false;
@@ -341,7 +342,7 @@ export class Capri {
     this.windows = data;
     if (this.stance !== 'sit' || this.busy || this.dragging) return;
     const win = this.perchWin(this.perch.id);
-    const dx = win ? (win.icon ? win.w / 2 : clamp(this.perch.dx, 50, win.w - 60)) : 0;
+    const dx = win ? (win.icon || win.hud ? win.w / 2 : clamp(this.perch.dx, 50, win.w - 60)) : 0;
     if (!win || !this.canSit(win) || this.covered(win, win.x + dx)) {
       this.fall(); // the ledge is gone (closed, minimized, maximized or covered)
       return;
@@ -360,14 +361,14 @@ export class Capri {
 
   canSit(win) {
     if (win.id === 'taskbar') return true;
-    if (win.icon) return win.y > SPRITE.hip * this.scale + 12; // an icon: room above it for her
+    if (win.icon || win.hud) return win.y > SPRITE.hip * this.scale + 12; // an icon or the HUD: room above it for her
     const roomAbove = SPRITE.hip * this.scale + 12;
     return !win.max && win.w > 260 && win.y > roomAbove && win.y < this.view.floor - 80;
   }
 
   // Is her spot on that ledge hidden under a window that's above it?
   covered(win, x) {
-    if (win.id === 'taskbar') return false; // nothing goes over the taskbar
+    if (win.id === 'taskbar' || win.hud) return false; // nothing goes over the taskbar, and the HUD is the game's own
     const half = 34 * this.scale;
     const { wins } = this.windows;
     for (const o of wins) {
@@ -388,6 +389,7 @@ export class Capri {
   perchWin(id) {
     if (id === 'taskbar') return this.ledge();
     if (String(id).startsWith('icon:')) return this.icons.find((i) => i.id === id);
+    if (String(id).startsWith('hud:')) return this.hudSeats.find((i) => i.id === id);
     return this.windows.wins.find((w) => w.id === id);
   }
 

@@ -9,6 +9,7 @@ const HOT_FOR = 15000;
 const HOT_EVERY = 30 * 60 * 1000;
 const CHARGER_EVERY = 60 * 1000;
 const PLUG_EVERY = 15 * 1000;
+const APEX = /apex/i;    // games she plays along with instead of hiding (apex.js)
 const GAME_AFTER = 6000;  // a game in front this long: you're playing
 const GAME_OVER = 8000;   // and gone this long: you're done
 
@@ -201,6 +202,18 @@ export class Pc {
     const g = this.game;
     if (!g || !this.enabled) return;
     const now = Date.now();
+    // Apex: she stays and plays along (apex.js)
+    if (APEX.test(g.name)) {
+      if (!g.gone && !g.apex) {
+        g.apex = true;
+        this.onApex?.(true);
+      }
+      if (g.gone && now - g.gone >= GAME_OVER) {
+        this.game = null;
+        this.onApex?.(false);
+      }
+      return;
+    }
     // you're playing: a word about it, then she gets out of the way (she's always on top)
     if (!g.said && !g.gone && now - g.since >= GAME_AFTER) {
       g.said = true;

@@ -10,6 +10,7 @@ import { Chat } from './chat.js';
 import { Talk } from './talk.js';
 import { eventLine } from './lol.js';
 import { Reactions } from './reactions.js';
+import { Apex } from './apex.js';
 import { Setup } from './setup.js';
 import { Custom } from './custom.js';
 import { Bond, Jealousy } from './bond.js';
@@ -271,6 +272,10 @@ async function boot() {
   chat.look = look; // "regarde mon écran" in her chat
   // your PC as she feels it (pc.js): the processor, the battery, the network, a USB stick, a game
   const pc = new Pc({ capri, panel, brain, host, voice, chat, guide });
+  // Apex Legends (apex.js): she reads your health and shield and plays along instead of hiding
+  const apex = new Apex({ capri, host, talk, reactions, brain });
+  chat.apex = apex;
+  pc.onApex = (on) => (on ? apex.start() : apex.stop());
   pc.enabled = config.pcReact !== false;
   let wantsOut = config.visible !== false; // not put away in your settings (Ctrl+Alt+C, her menu)
   pc.wantsOut = () => wantsOut;

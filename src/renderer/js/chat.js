@@ -134,6 +134,8 @@ const MEMORIES_MAX = 30;
 // "siéntate en la papelera", "súbete al icono de Steam", "sit on the recycle bin"
 const SIT_ICON = /^(?:capri[,!:]?\s+)?(?:si[ée]ntate|s[uú]bete|ponte|t[uú]mbate|sit|get)\s+(?:en|a|al|encima de(?:l)?|sobre|on|onto)\s+(?:el\s+|la\s+|los\s+|the\s+)?(?:icono\s+(?:de(?:l)?\s+)?|icon\s+(?:of\s+)?)?(.{2,40}?)[.!?]*$/i;
 const keyOf = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// "Capri, me disparan", "me están disparando", "apártate", "quítate": in Apex, out of the way for a minute
+const SHOT_AT = /\bme (?:est[aá]n )?dispar|\bme dan\b|ap[aá]rtate|qu[ií]tate|\bmove\b|get out of the way|i'?m (?:getting|being) shot/i;
 const LEARN_EVERY = 6;   // your messages between her notes about you
 const LEARNED_MAX = 40;  // notes she keeps (the oldest go)
 // a question about the world, not about you or her: "¿quién es…?", "¿qué es…?", "¿cuándo sale…?"
@@ -311,6 +313,12 @@ export class Chat {
     if (asked?.kind === 'look') return this.sendLook(text, id);
     if (asked?.kind === 'lol') return this.sendLol(asked, id, spoken);
     if (asked?.kind === 'icon') return this.sendIcon(asked, id, spoken);
+    if (asked?.kind === 'shot-at') {
+      this.turn = 0;
+      this.panel.setChatBusy(false);
+      this.apex.getOut();
+      return undefined;
+    }
     const early = asked && asked.kind !== 'close' ? this.doNow(asked) : null;
     this.bond?.heard(text); // "sorry": she lets it go
     await Promise.race([this.appsReady, new Promise((r) => setTimeout(r, 1500))]);
@@ -409,6 +417,18 @@ export class Chat {
   // "Siéntate en la papelera": she sits on that icon of your desktop, if she can see it (no window over it).
   async sendIcon(asked, id, spoken) {
     const es = this.brain.lang === 'es';
+    // in Apex: the shield cells' slot, or your banner
+    const hud = this.apex?.on && (/bater|celda|escudo|cell|batter/i.test(asked.name) ? 'cells' : /barra|vida|banner|health/i.test(asked.name) ? 'banner' : null);
+    if (hud && this.apex.sit(hud)) {
+      const line = es ? (hud === 'cells' ? 'Me tumbo en tus baterías. Ni se te ocurra usarlas todas.' : 'Me apoyo en tu barra de vida. Cuídala.') : (hud === 'cells' ? "I'm lying on your cells. Don't use them all." : "Leaning on your health bar. Keep it up.");
+      if (this.turn !== id) return;
+      this.turn = 0;
+      this.remember({ role: 'assistant', content: line });
+      this.panel.stream(line, { done: true });
+      this.panel.setChatBusy(false);
+      this.onAnswer?.(line, { spoken, id });
+      return;
+    }
     const icons = await this.host.desktopIcons?.().catch(() => []) || [];
     this.capri.icons = icons;
     const want = keyOf(asked.name);
@@ -511,6 +531,7 @@ export class Chat {
     const count = text.trim().split(/\s+/).length;
     const lol = lolAsked(text); // League of Legends: accept, ban, pick (lol.js)
     if (lol) return lol;
+    if (this.apex?.on && SHOT_AT.test(text)) return { kind: 'shot-at' }; // "me disparan": she gets out of the way
     const icon = SIT_ICON.exec(text.trim())?.[1]?.trim(); // "siéntate en la papelera"
     if (icon) return { kind: 'icon', name: icon };
     if (this.reminders) {
