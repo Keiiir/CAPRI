@@ -42,7 +42,7 @@
   },
   "build": {
     "appId": "capri.desktop",
-    "productName": "Capri",
+    "productName": "CAPRI Desktop",
     "files": [
       "src/**",
       "assets/**",
@@ -65,8 +65,8 @@
       "perMachine": false,
       "runAfterFinish": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Capri",
-      "artifactName": "Capri-Setup-${version}.${ext}"
+      "shortcutName": "CAPRI Desktop",
+      "artifactName": "CAPRI-Setup-${version}.${ext}"
     }
   }
 }

@@ -75,6 +75,7 @@ contextBridge.exposeInMainWorld('host', {
   speechOpen: (on) => ipcRenderer.send('speech:open', Boolean(on)),
   speechEleven: (choice) => ipcRenderer.invoke('speech:eleven', choice),
   lolOrder: (ask) => ipcRenderer.invoke('lol:order', ask),
+  lookup: (query, lang) => ipcRenderer.invoke('web:lookup', { query, lang }),
   lolCancel: () => ipcRenderer.send('lol:cancel'),
   onLolEvent: on('lol:event'),
   onSpeechProgress: on('speech:progress'),

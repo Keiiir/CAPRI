@@ -74,6 +74,7 @@ function saveMemory(patch) {
 function forgetChats() {
   llm.resetClaude();
   saveMemory({ history: [], claude: null });
+  updateConfig({ learned: [] }); // what she picked up about you along the way goes too
   sendCommand('forget');
 }
 
@@ -939,6 +940,27 @@ function registerIpc() {
   ipcMain.handle('files:search', (_e, query) => files.search(query).catch(() => []));
   ipcMain.handle('files:open', (_e, { file, reveal }) => files.open(String(file), { reveal: Boolean(reveal) }).then(() => true, () => false));
   ipcMain.handle('files:screenshot', () => files.screenshot(targetDisplay()).catch(() => null));
+  // Something she doesn't know (a person, a place, a game, a date): Wikipedia's summary of it, in her language, for her
+  // to answer from. Only the question's words are sent, and nothing when it's about you or her.
+  ipcMain.handle('web:lookup', async (_e, { query, lang }) => {
+    const q = String(query || '').trim().slice(0, 200);
+    const wiki = ['es', 'en', 'fr', 'pt', 'ru'].includes(lang) ? lang : 'en';
+    if (!q) return null;
+    const get = async (url) => {
+      const res = await net.fetch(url, { headers: { 'user-agent': 'CAPRI-desktop-companion/1.0' }, signal: AbortSignal.timeout(3000) });
+      return res.ok ? res.json() : null;
+    };
+    try {
+      const found = await get(`https://${wiki}.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=1`);
+      const page = found?.pages?.[0];
+      if (!page) return null;
+      const sum = await get(`https://${wiki}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(page.key)}`);
+      if (!sum?.extract) return null;
+      return { title: sum.title, extract: sum.extract.slice(0, 900), url: sum.content_urls?.desktop?.page || '' };
+    } catch {
+      return null;
+    }
+  });
   ipcMain.handle('web:search', (_e, query) => {
     const q = String(query || '').trim().slice(0, 300);
     if (!q) return false;

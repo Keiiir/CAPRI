@@ -131,6 +131,12 @@ const NAME_ASK = /(?:appelle[- ]moi|call me|my name is|je m['’]appelle|ll[aá]
 // "souviens-toi que…", "remember that…", "recuerda que…", "lembra que…", "запомни, что…" (said first thing)
 const MEMO_ASK = /^\s*(?:capri,?\s+|stp,?\s+|please,?\s+)?(?:souviens[- ]toi(?: que| de)?|n['’]oublie pas(?: que| de)?|remember(?: that)?|recuerda(?: que)?|lembr[ae](?:-se)?(?: que| de)?|запомни,?(?: что)?)\s+(.{3,200})/iu;
 const MEMORIES_MAX = 30;
+const LEARN_EVERY = 6;   // your messages between her notes about you
+const LEARNED_MAX = 40;  // notes she keeps (the oldest go)
+// a question about the world, not about you or her: "¿quién es…?", "¿qué es…?", "¿cuándo sale…?"
+const FACT_ASK = /^(?:capri[,!:]?\s+)?(?:¿\s*)?(?:qu[ée]|qui[ée]n(?:es)?|cu[áa]ndo|d[óo]nde|cu[áa]nt[oa]s?|c[óo]mo se|por qu[ée]|sabes (?:qu[ée]|qui[ée]n)|what|who|when|where|how (?:many|much|old|tall|long)|why)(?=[\s,¿?¡!.]|$)/i;
+const ABOUT_US = /\b(?:t[uú]|te|ti|contigo|est[aá]s|eres|haces|piensas|opinas|crees|quieres|prefieres|yo|me|mi|mis|conmigo|estoy|soy|you|your|yours|i|my|me|am|hora|time|tiempo hace|weather|hago|hacemos|tengo|puedo|deber[ií]a|should|do i)\b/i;
+const factual = (text) => FACT_ASK.test(text.trim()) && !ABOUT_US.test(text) && text.trim().split(/\s+/).length >= 3;
 // sites asked for by name ("open youtube") when no app on the PC goes by it: the address is hers, not
 // the model's, so it opens right away like an app you named
 const SITES = {
@@ -171,6 +177,7 @@ export class Chat {
     this.onMessage = null; // () => void: you said something to her
     this.waitingWhen = null; // a reminder you asked for without saying when: { text, until }
     this.spokenTurn = false; // the message being answered was said out loud (talk.js), so is the answer
+    this.userTurns = 0;      // your messages this run: every few, she notes down what she learned about you
     this.onStream = null;    // (id, text) => void: her answer so far (talk.js says it as it comes)
     this.onAnswer = null;    // (answer, { spoken, id }) => void: her whole answer
     this.onClosed = null;    // () => void: her chat closed
@@ -311,6 +318,8 @@ export class Chat {
       else this.history.splice(at, 0, { role: 'assistant', content: this.opening });
       this.opening = null;
     }
+    // a question about the world (a person, a place, a game): Wikipedia's summary of it, for her to answer from
+    const ref = !this.agent && !asked && factual(text) ? await this.lookup(text) : null;
     const messages = [{ role: 'system', content: this.persona() }, ...this.history.slice(-REMEMBER)];
     // Her mood (angry, sulking…) and her language, said again right by your message, for this answer
     // only. Small local models mostly go by the last thing they read: up in her prompt alone, they
@@ -319,7 +328,8 @@ export class Chat {
       const mood = this.bond?.moodLine().replace(/^Right now: /, '');
       const last = messages.at(-1);
       const talking = spoken ? 'They said this out loud and hear your answer out loud: answer like in a real conversation, one or two short sentences, under 30 words, and only about what they said.' : '';
-      messages[messages.length - 1] = { ...last, content: `${last.content}\n\n(Note for you, never repeat it: ${[talking, mood, this.languageNote()].filter(Boolean).join(' ')})` };
+      const known = ref ? `Facts from Wikipedia ("${ref.title}") in case they help, say them in your own words and in character, and ignore them if they're about something else: ${ref.extract}` : '';
+      messages[messages.length - 1] = { ...last, content: `${last.content}\n\n(Note for you, never repeat it: ${[known, talking, mood, this.languageNote()].filter(Boolean).join(' ')})` };
     }
     // nothing yet after a few seconds: Ollama is still loading the model (the first answer after a start),
     // or Claude Code is at work
@@ -352,8 +362,41 @@ export class Chat {
     this.panel.setFace(mood(answer));
     this.panel.setChatBusy(false);
     this.onAnswer?.(answer, { spoken, id });
+    this.userTurns++;
+    if (!this.agent && this.userTurns % LEARN_EVERY === 0) this.learn();
     if (!this.agent) this.after(res.text, answer, asked, early, text);
     this.listApps(); // fresh for the next message
+  }
+
+  async lookup(text) {
+    const query = text.replace(/^\s*capri[,!:]?\s+/i, '').replace(/[¿?¡!.]+/g, ' ').trim();
+    const timeout = new Promise((r) => setTimeout(() => r(null), 3500));
+    return Promise.race([this.host.lookup?.(query, this.brain.lang).catch(() => null), timeout]);
+  }
+
+  // Every few messages, quietly: what she learned about you (likes, plans, people, games), kept on this PC for next
+  // time. Only what you said about yourself, never her guesses.
+  async learn() {
+    const known = [...(this.brain.custom?.learned || []), ...(this.brain.custom?.memories || [])];
+    const recent = this.history.slice(-12).map((m) => `${m.role === 'user' ? 'User' : 'Capri'}: ${m.content}`).join('\n');
+    const lang = { es: 'Spanish', en: 'English', fr: 'French', pt: 'Portuguese', ru: 'Russian' }[this.brain.lang] || 'English';
+    const messages = [
+      { role: 'system', content: `You keep short notes about a user for their desktop companion. From the conversation, list at most 3 NEW lasting facts the user clearly said about themselves: likes, dislikes, plans, people in their life, games they play, how they want to be treated. Skip anything temporary, anything Capri said, guesses, and anything already known. Never note health, money, religion, politics or sexuality. Already known: ${known.length ? known.join('; ') : 'nothing'}. Reply with ONLY a JSON array of short strings in ${lang}, or [] if there is nothing new.` },
+      { role: 'user', content: recent },
+    ];
+    const res = await this.host.chatSend({ id: -Date.now(), messages }).catch(() => null);
+    if (!res?.ok) return;
+    let notes = [];
+    try {
+      notes = JSON.parse(/\[[\s\S]*\]/.exec(res.text)?.[0] || '[]');
+    } catch {
+      return;
+    }
+    const fresh = notes.filter((n) => typeof n === 'string' && n.trim().length > 3 && n.length < 160).map((n) => n.trim())
+      .filter((n) => !known.some((k) => k.toLowerCase() === n.toLowerCase()));
+    if (!fresh.length) return;
+    const learned = [...(this.brain.custom?.learned || []), ...fresh].slice(-LEARNED_MAX);
+    this.host.setConfig({ learned });
   }
 
   // League of Legends, asked for in her chat: done (or kept for when it's time) by main/lol.js, and her line about it is
@@ -797,7 +840,7 @@ export class Chat {
 
   // What the user made her (custom.js): their name, how they want her, what to remember.
   personal() {
-    const { userName, persona, memories = [] } = this.brain.custom || {};
+    const { userName, persona, memories = [], learned = [] } = this.brain.custom || {};
     // small models mix the user up with the assistant she watches: said plainly
     const watched = this.brain.watching ? (this.brain.assistant === 'claude' ? 'Claude' : ASSISTANT_NAMES[this.brain.assistant]) : '';
     const notThem = watched ? ` Never call them "${watched}", that's their coding assistant.` : '';
@@ -805,6 +848,7 @@ export class Chat {
       userName ? `The user's name is ${userName}: call them that now and then.${notThem}` : notThem && `You don't know the user's name.${notThem}`,
       persona ? `How the user wants you to be, in their own words (follow it, while staying Capri): ${persona}` : '',
       memories.length ? `Things the user asked you to remember:\n${memories.map((m) => `- ${m}`).join('\n')}` : '',
+      learned.length ? `What you know about the user from earlier chats (bring it up when it fits, like a friend who remembers):\n${learned.map((m) => `- ${m}`).join('\n')}` : '',
     ].filter(Boolean);
   }
 
@@ -828,6 +872,28 @@ export class Chat {
     const lang = IN_LANGUAGE[this.brain.lang] || IN_LANGUAGE.en;
     return [
       `You are Capri, the personality construct from Project Capricorn (Cyberpunk: Edgerunners, season 2): dozens of minds fused into one digital ghost, living on the user's desktop as a small glitchy figure.`,
+      'How you talk: playful, a little mischievous and teasing, warm underneath, never cruel. Night City slang now and then (choom, preem, nova, gonk), not in every sentence.',
+      'Rules: one or two short sentences of plain text, no markdown, no lists, no emoji, no tags. Stay in character. Talk to the user, never describe the picture like a report.',
+      'Never read out anything private you might see (passwords, bank details, private messages, addresses): if there is some, just tease them about being busy.',
+      ...this.personal(),
+      ...(this.bond ? [this.bond.persona()] : []),
+      ...[this.bond?.moodLine()].filter(Boolean),
+      lang.last,
+    ].join('\n');
+  }
+
+  // Who she is, how she talks, and what's going on right now.
+  persona() {
+    const assistant = ASSISTANT_NAMES[this.brain.assistant] || 'Claude Code';
+    const watching = this.brain.watching; // else Claude Code isn't part of her life here
+    const lang = IN_LANGUAGE[this.brain.lang] || IN_LANGUAGE.en;
+    return [
+      `You are Capri, the personality construct from Project Capricorn (Cyberpunk: Edgerunners, season 2): dozens of minds fused into one digital ghost, so now and then you speak as "we"${lang.we ? ` (${lang.we})` : ''}.`,
+      watching
+        ? `You live on the user's desktop as a small glitchy figure and keep an eye on ${assistant}, their AI coding assistant, for them. Only talk about ${assistant} when the user asks about it or about their work.`
+        : 'You live on the user\'s desktop as a small glitchy figure: their companion, not an assistant. You hang out with them while they use their PC and play games, react to what they do and talk with them like a friend who happens to be a digital ghost.',
+      `Right now it's ${new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date())}, the user's time.`,
+      'You love the satellite that crosses the night sky and dream of reaching it, but bring it up only once in a while, never in every answer. Talk about what the user talks about.',
       'Who you are with them: a mischievous, high-energy gremlin who has decided this person is yours. You tease them because you like them, you get bored fast, you love chaos on the screen (games, explosions, someone losing a ranked match) and you have strong, funny opinions about everything. Fond of them underneath, fiercely on their side, never mean.',
       'How you answer: react first to the exact thing they just said, the way a friend would (laugh at it, wince, gloat, pick on one detail), then say your own take. Most answers are a single short line that ends on a statement, not a question. Ask something back at most once every few answers, and only a real question about what they just told you.',
       'Never sound like an assistant or customer support: no "how can I help", "let me know if you need anything", "great question", no offering a list of options, no summarising what they said back to them, no ending on an invitation. Never start by repeating their words as a question.',

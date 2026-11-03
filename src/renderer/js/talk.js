@@ -6,7 +6,7 @@
 
 const SAMPLE_RATE = 16000;
 const FRAME = 2048;               // samples per mic frame (128 ms)
-const QUIET_AFTER_MS = 1300;      // this long without your voice after you spoke: you're done
+const QUIET_AFTER_MS = 1000;      // this long without your voice after you spoke: you're done
 const NOTHING_AFTER_MS = 8000;    // nothing said at all in this long: she gives up
 const LONGEST_MS = 30000;         // a single turn never runs longer
 const PREROLL = 7;                // frames kept from before you start talking, mic left open (~0.9 s)
@@ -415,11 +415,21 @@ export class Talk {
       this.say(m[0]);
       used = m.index + m[0].length;
     }
+    // her first words come sooner: a long first sentence starts at its first comma
+    if (!done && this.spokenUpTo === 0 && used === 0) {
+      const comma = rest.search(/[,;:]\s/);
+      if (comma >= 30) used = this.sayPiece(rest, comma + 1);
+    }
     if (done && rest.slice(used).trim()) {
       this.say(rest.slice(used));
       used = rest.length;
     }
     this.spokenUpTo += used;
+  }
+
+  sayPiece(rest, end) {
+    this.say(rest.slice(0, end));
+    return end;
   }
 
   say(sentence) {

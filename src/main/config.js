@@ -25,6 +25,7 @@ const DEFAULTS = {
   persona: '',       // how you want her, in your words (her chat)
   myLines: [],       // lines of yours she says now and then, with hers
   memories: [],      // things you asked her to remember (her chat)
+  learned: [],       // things she picked up about you while you talked (her chat, on this PC)
   claudeMode: 'default', // Claude Code's permission mode in her chat: 'default' only reads, 'acceptEdits' edits without asking
   claude: false,     // she watches Claude Code (off, the default here: she's your companion, no word of it)
   voice: 'dora',     // her voice out loud (speech.js CHOICES)
