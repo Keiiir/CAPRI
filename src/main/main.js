@@ -1017,6 +1017,8 @@ function applyRender() {
   if (DEV) app.whenReady().then(() => setTimeout(() => console.log('[capri] display:', render, JSON.stringify(app.getGPUFeatureStatus())), 4000));
 }
 
+const VISUAL_ONLY = process.env.CAPRI_VISUAL_ONLY === '1';
+
 function main() {
   applyRender();
   if (!app.requestSingleInstanceLock()) {
@@ -1032,25 +1034,31 @@ function main() {
     registerIpc();
     createOverlay();
     createTray();
-    windowWatch = startWindowWatch({
-      overlay,
-      onUpdate: (data) => {
-        // a click on the taskbar brings it up over her: sitting on it, her legs would vanish behind it
-        if (data.taskbar && !lastWindows?.taskbar && config.load().rest === 'taskbar') raiseOverlay();
-        lastWindows = data;
-        overlay?.webContents.send('windows:update', data);
-      },
-    });
-    createBridge({
-      port: PORT,
-      // her own Claude Code chat's hooks would cover its answer with theirs
-      onEvent: (evt) => !llm.isChatSession(evt.session_id) && overlay?.webContents.send('claude:event', evt),
-      onDebug: DEV ? debugHandler : null,
-    });
+    if (!VISUAL_ONLY) {
+      windowWatch = startWindowWatch({
+        overlay,
+        onUpdate: (data) => {
+          // a click on the taskbar brings it up over her: sitting on it, her legs would vanish behind it
+          if (data.taskbar && !lastWindows?.taskbar && config.load().rest === 'taskbar') raiseOverlay();
+          lastWindows = data;
+          overlay?.webContents.send('windows:update', data);
+        },
+      });
+      createBridge({
+        port: PORT,
+        // her own Claude Code chat's hooks would cover its answer with theirs
+        onEvent: (evt) => !llm.isChatSession(evt.session_id) && overlay?.webContents.send('claude:event', evt),
+        onDebug: DEV ? debugHandler : null,
+      });
+    } else {
+      console.log('[capri] visual-only mode: bridge and window watcher disabled');
+    }
     globalShortcut.register('Control+Alt+C', () => toggleVisible());
-    llm.restoreClaude(readMemory().claude);
-    refreshModels(); // for her menu's model list
-    setTimeout(() => launch.launchables().catch(() => {}), 20000); // what she can open, before you ask
+    if (!VISUAL_ONLY) {
+      llm.restoreClaude(readMemory().claude);
+      refreshModels();
+      setTimeout(() => launch.launchables().catch(() => {}), 20000);
+    }
     // a screen plugged in, unplugged, or rearranged: her window fitted again, and she learns of it
     const screensChanged = () => {
       fitOverlay();
