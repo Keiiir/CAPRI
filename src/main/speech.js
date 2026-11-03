@@ -1,7 +1,8 @@
 'use strict';
 
 // Her ears and her voice, on your PC: no key, no account, nothing sent anywhere.
-// Ears: NVIDIA Parakeet TDT 0.6B v3 (25 European languages, Spanish and English included, CC-BY-4.0).
+// Ears: NVIDIA Canary 180M Flash for Spanish, English, French and German, told which one you speak so a short
+// "Hola, Capri" is never heard as French (CC-BY-4.0); Parakeet TDT 0.6B v3 for her other languages (CC-BY-4.0).
 // Voice: a Piper voice per language (es_ES sharvard, its female speaker, CC-BY-3.0).
 // Both run with sherpa-onnx (Apache-2.0). The models are downloaded once, the first time you talk to her,
 // from sherpa-onnx's GitHub releases, into her data folder.
@@ -14,8 +15,19 @@ const { pipeline } = require('node:stream/promises');
 
 const RELEASES = 'https://github.com/k2-fsa/sherpa-onnx/releases/download';
 
-const EARS = {
+const CANARY = {
   id: 'ears',
+  kind: 'canary',
+  folder: 'sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8',
+  url: `${RELEASES}/asr-models/sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8.tar.bz2`,
+  size: 153692328,
+  check: 'encoder.int8.onnx',
+  langs: ['es', 'en', 'fr', 'de'],
+};
+
+const PARAKEET = {
+  id: 'ears',
+  kind: 'parakeet',
   folder: 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8',
   url: `${RELEASES}/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2`,
   size: 487170055,
@@ -49,7 +61,7 @@ const VOICES = {
 let dir = null;
 let fetcher = globalThis.fetch;
 let sherpa = null;
-let ears = null;       // Promise<OfflineRecognizer>
+const ears = new Map();   // model folder -> Promise<OfflineRecognizer>
 const voices = new Map(); // lang -> Promise<OfflineTts>
 let downloading = null;   // Promise of the download going on, if any
 
@@ -64,6 +76,7 @@ function engine() {
 }
 
 const voiceFor = (lang) => VOICES[lang] || VOICES.en;
+const earsFor = (lang) => (CANARY.langs.includes(lang) ? CANARY : PARAKEET);
 const complete = (folder) => Boolean(folder) && fs.existsSync(path.join(folder, 'tokens.txt'));
 function folderOf(model) {
   const own = path.join(dir, model.folder);
@@ -83,7 +96,7 @@ function status(lang) {
     engineOk = false;
     engineError = err.message;
   }
-  const missing = [EARS, voice].filter((m) => !present(m));
+  const missing = [earsFor(lang), voice].filter((m) => !present(m));
   return {
     ok: engineOk && !missing.length,
     engine: engineOk,
@@ -97,7 +110,7 @@ function status(lang) {
 // Download what's missing for this language. onProgress({ id, got, total, step }) as it goes.
 function prepare(lang, onProgress = () => {}) {
   if (downloading) return downloading;
-  const missing = [EARS, voiceFor(lang)].filter((m) => !present(m));
+  const missing = [earsFor(lang), voiceFor(lang)].filter((m) => !present(m));
   downloading = (async () => {
     fs.mkdirSync(dir, { recursive: true });
     for (const model of missing) await fetchModel(model, onProgress);
@@ -146,26 +159,40 @@ function untar(archive, into) {
   });
 }
 
-function loadEars() {
-  if (!ears) {
-    const P = folderOf(EARS);
-    ears = engine().OfflineRecognizer.createAsync({
-      featConfig: { sampleRate: 16000, featureDim: 80 },
-      modelConfig: {
-        transducer: {
-          encoder: path.join(P, 'encoder.int8.onnx'),
-          decoder: path.join(P, 'decoder.int8.onnx'),
-          joiner: path.join(P, 'joiner.int8.onnx'),
+function loadEars(lang) {
+  const model = earsFor(lang);
+  const key = `${model.folder}:${model.kind === 'canary' ? lang : ''}`;
+  if (!ears.has(key)) {
+    const P = folderOf(model);
+    const config = model.kind === 'canary'
+      ? {
+        featConfig: { sampleRate: 16000, featureDim: 128 },
+        modelConfig: {
+          canary: { encoder: path.join(P, 'encoder.int8.onnx'), decoder: path.join(P, 'decoder.int8.onnx'), srcLang: lang, tgtLang: lang, usePnc: 1 },
+          tokens: path.join(P, 'tokens.txt'),
+          numThreads: 4,
+          debug: 0,
         },
-        tokens: path.join(P, 'tokens.txt'),
-        numThreads: 4,
-        modelType: 'nemo_transducer',
-        debug: 0,
-      },
-    });
-    ears.catch(() => { ears = null; });
+      }
+      : {
+        featConfig: { sampleRate: 16000, featureDim: 80 },
+        modelConfig: {
+          transducer: {
+            encoder: path.join(P, 'encoder.int8.onnx'),
+            decoder: path.join(P, 'decoder.int8.onnx'),
+            joiner: path.join(P, 'joiner.int8.onnx'),
+          },
+          tokens: path.join(P, 'tokens.txt'),
+          numThreads: 4,
+          modelType: 'nemo_transducer',
+          debug: 0,
+        },
+      };
+    const loading = engine().OfflineRecognizer.createAsync(config);
+    loading.catch(() => ears.delete(key));
+    ears.set(key, loading);
   }
-  return ears;
+  return ears.get(key);
 }
 
 function loadVoice(lang) {
@@ -194,18 +221,22 @@ function loadVoice(lang) {
 // Load both ahead of time, so the first thing you say isn't slow.
 async function warm(lang) {
   if (!status(lang).ok) return false;
-  await Promise.all([loadEars(), loadVoice(lang)]);
+  await Promise.all([loadEars(lang), loadVoice(lang)]);
   return true;
 }
 
 // What you said: 16 kHz mono float samples in, text out.
-async function hear(samples, sampleRate = 16000) {
-  const recognizer = await loadEars();
+async function hear(samples, lang, sampleRate = 16000) {
+  const recognizer = await loadEars(lang);
   const stream = recognizer.createStream();
   stream.acceptWaveform({ samples: Float32Array.from(samples), sampleRate });
   const result = await recognizer.decodeAsync(stream);
-  return (result.text || '').trim();
+  return named((result.text || '').trim());
 }
+
+// her name, however it was heard ("Capi", "Cabri", "Gapri", "Caprín"…)
+const HEARD_AS = /^(?:capi|cabri|gapri|gabri|kapri|kabri|caprí|caprín|capri|capry|kaprí)$/i;
+const named = (text) => text.replace(/[\p{L}]+/gu, (word) => (HEARD_AS.test(word) ? 'Capri' : word));
 
 // One sentence of hers, out loud: float samples and their rate.
 async function say(text, lang, { speed = 1 } = {}) {
@@ -228,4 +259,4 @@ function speakable(text) {
     .trim();
 }
 
-module.exports = { init, status, prepare, warm, hear, say, speakable, VOICES, EARS };
+module.exports = { init, status, prepare, warm, hear, say, speakable, named, VOICES, CANARY, PARAKEET };

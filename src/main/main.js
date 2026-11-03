@@ -798,7 +798,7 @@ function registerIpc() {
   });
   ipcMain.handle('speech:hear', async (_e, samples) => {
     try {
-      return { ok: true, text: await speech.hear(samples, 16000) };
+      return { ok: true, text: await speech.hear(samples, speechLang()) };
     } catch (err) {
       return { ok: false, error: err.message };
     }
