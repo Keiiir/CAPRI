@@ -1,0 +1,270 @@
+'use strict';
+
+// League of Legends, through its client's local API (the LCU, the same one Porofessor or Blitz use): accepting the
+// match, banning and picking in champ select. Nothing touches the game itself. What you ask for ahead of time ("accept it,
+// then ban Leona and pick Lulu") is kept and done when its moment comes, and each thing is checked in the client before
+// she says it's done.
+
+const https = require('node:https');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFile } = require('node:child_process');
+
+const TICK_MS = 1000;
+const GIVE_UP_MS = 2 * 60 * 60 * 1000; // an order nobody needed for two hours is dropped
+
+let creds = null;       // { port, token }
+let champions = null;   // [{ id, name, alias, key }] (key: name without accents, spaces or marks)
+let timer = null;
+let want = null;        // { accept, ban: champ|null, pick: champ|null, since, banDone, pickDone, hovered }
+let onEvent = () => {};
+
+function init(options) {
+  if (options.onEvent) onEvent = options.onEvent;
+}
+
+// ---------- reaching the client ----------
+
+function fromLockfile() {
+  const roots = [process.env.CAPRI_LOL_DIR, 'C:\\Riot Games\\League of Legends', 'D:\\Riot Games\\League of Legends', 'E:\\Riot Games\\League of Legends', 'F:\\Riot Games\\League of Legends'].filter(Boolean);
+  for (const root of roots) {
+    try {
+      const [, , port, token] = fs.readFileSync(path.join(root, 'lockfile'), 'utf8').split(':');
+      if (port && token) return { port, token };
+    } catch { /* not there */ }
+  }
+  return null;
+}
+
+// The client's port and password are on its command line, wherever it's installed.
+function fromProcess() {
+  if (process.platform !== 'win32') return Promise.resolve(null);
+  const command = "Get-CimInstance Win32_Process -Filter \"Name='LeagueClientUx.exe'\" | Select-Object -ExpandProperty CommandLine";
+  return new Promise((resolve) => {
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { windowsHide: true, timeout: 10000 }, (err, stdout) => {
+      const text = err ? '' : String(stdout);
+      const port = /--app-port=(\d+)/.exec(text)?.[1];
+      const token = /--remoting-auth-token=([\w-]+)/.exec(text)?.[1];
+      resolve(port && token ? { port, token } : null);
+    });
+  });
+}
+
+async function find() {
+  if (process.env.CAPRI_LCU) {
+    const [port, token] = process.env.CAPRI_LCU.split(':');
+    return { port, token };
+  }
+  return (await fromProcess()) || fromLockfile();
+}
+
+function raw(method, route, body) {
+  return new Promise((resolve, reject) => {
+    const data = body === undefined ? null : JSON.stringify(body);
+    const req = https.request({
+      host: '127.0.0.1',
+      port: creds.port,
+      path: route,
+      method,
+      // the client's own certificate, on this PC only
+      rejectUnauthorized: false,
+      headers: {
+        authorization: `Basic ${Buffer.from(`riot:${creds.token}`).toString('base64')}`,
+        accept: 'application/json',
+        ...(data && { 'content-type': 'application/json', 'content-length': Buffer.byteLength(data) }),
+      },
+      timeout: 5000,
+    }, (res) => {
+      let text = '';
+      res.on('data', (d) => { text += d; });
+      res.on('end', () => {
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch { json = text; }
+        resolve({ status: res.statusCode, data: json });
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('the League client took too long')));
+    req.on('error', reject);
+    if (data) req.write(data);
+    req.end();
+  });
+}
+
+// A call to the client; found again once if it restarted (new port and password).
+async function call(method, route, body) {
+  if (!creds) creds = await find();
+  if (!creds) throw Object.assign(new Error('client'), { code: 'client' });
+  try {
+    return await raw(method, route, body);
+  } catch (err) {
+    creds = await find();
+    if (!creds) throw Object.assign(new Error('client'), { code: 'client' });
+    return raw(method, route, body);
+  }
+}
+
+// ---------- champions ----------
+
+const keyOf = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+function distance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+  }
+  return d[a.length][b.length];
+}
+
+async function loadChampions() {
+  if (champions) return champions;
+  const res = await call('GET', '/lol-game-data/assets/v1/champion-summary.json');
+  if (res.status !== 200 || !Array.isArray(res.data)) throw new Error(`champion list (${res.status})`);
+  champions = res.data.filter((c) => c.id > 0).map((c) => ({ id: c.id, name: c.name, alias: c.alias, key: keyOf(c.name), aliasKey: keyOf(c.alias) }));
+  return champions;
+}
+
+// "Leona", "lulú", "maestro yi", "wukong", and what speech-to-text makes of them ("Lulo", "Lehona")
+async function champion(said) {
+  const list = await loadChampions();
+  const k = keyOf(said);
+  if (!k) return null;
+  const exact = list.find((c) => c.key === k || c.aliasKey === k);
+  if (exact) return exact;
+  const start = list.filter((c) => c.key.startsWith(k) || k.startsWith(c.key));
+  if (start.length === 1) return start[0];
+  let best = null;
+  let bestD = Infinity;
+  for (const c of list) {
+    const dd = Math.min(distance(k, c.key), distance(k, c.aliasKey));
+    if (dd < bestD) { best = c; bestD = dd; }
+  }
+  return bestD <= Math.max(1, Math.floor(k.length / 4)) ? best : null;
+}
+
+// ---------- doing it ----------
+
+// What you asked for: { accept, ban, pick } (champion names as said). Resolves with what happened right away and what's
+// kept for later: { ok, done: [...], later: [...], unknown: [...] } or { ok: false, error }.
+async function order({ accept = false, ban = null, pick = null }) {
+  try {
+    const phase = (await call('GET', '/lol-gameflow/v1/gameflow-phase')).data;
+    const unknown = [];
+    const banChamp = ban ? await champion(ban) : null;
+    const pickChamp = pick ? await champion(pick) : null;
+    if (ban && !banChamp) unknown.push(ban);
+    if (pick && !pickChamp) unknown.push(pick);
+    want = {
+      accept: accept || Boolean(want?.accept && !banChamp && !pickChamp),
+      ban: banChamp || want?.ban || null,
+      pick: pickChamp || want?.pick || null,
+      since: Date.now(),
+      banDone: false,
+      pickDone: false,
+      hovered: false,
+      lastPhase: phase,
+    };
+    const done = [];
+    await step(done);
+    const later = [];
+    if (want?.accept && !done.some((e) => e.what === 'accepted')) later.push({ what: 'accept' });
+    if (want?.ban && !want.banDone) later.push({ what: 'ban', champion: want.ban.name });
+    if (want?.pick && !want.pickDone) later.push({ what: 'pick', champion: want.pick.name });
+    if (later.length) start();
+    return { ok: true, phase, done, later, unknown };
+  } catch (err) {
+    return { ok: false, error: err.code === 'client' ? 'client' : err.message };
+  }
+}
+
+function cancel() {
+  want = null;
+  stop();
+}
+
+function start() {
+  if (!timer) timer = setInterval(() => step().catch(() => {}), TICK_MS);
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = null;
+}
+
+let stepping = false;
+async function step(done = null) {
+  if (!want || stepping) return;
+  stepping = true;
+  const said = (event) => (done ? done.push(event) : onEvent(event));
+  try {
+    if (Date.now() - want.since > GIVE_UP_MS) return cancel();
+    const phase = (await call('GET', '/lol-gameflow/v1/gameflow-phase')).data;
+    if (phase === 'InProgress' || phase === 'GameStart') {
+      said({ what: 'ingame' });
+      return cancel();
+    }
+    if (phase === 'ReadyCheck' && want.accept) {
+      const res = await call('POST', '/lol-matchmaking/v1/ready-check/accept');
+      const check = (await call('GET', '/lol-matchmaking/v1/ready-check')).data;
+      if (res.status < 300 && check?.playerResponse === 'Accepted' && want.lastPhase !== 'Accepted') {
+        want.lastPhase = 'Accepted';
+        said({ what: 'accepted' });
+      }
+      return undefined;
+    }
+    if (phase !== 'ReadyCheck' && want.lastPhase === 'Accepted') want.lastPhase = phase;
+    if (phase === 'ChampSelect') {
+      want.accept = false; // in: no more matches to accept
+      await champSelect(said);
+    }
+    if (!want.accept && (!want.ban || want.banDone) && (!want.pick || want.pickDone)) cancel();
+    return undefined;
+  } catch (err) {
+    if (err.code === 'client') {
+      said({ what: 'client' });
+      cancel();
+    }
+    return undefined;
+  } finally {
+    stepping = false;
+  }
+}
+
+async function champSelect(said) {
+  const session = (await call('GET', '/lol-champ-select/v1/session')).data;
+  if (!session?.actions) return;
+  const me = session.localPlayerCellId;
+  const mine = session.actions.flat().filter((a) => a.actorCellId === me);
+  const run = async (type, champ, doneKey) => {
+    if (!champ || want[doneKey]) return;
+    const action = mine.find((a) => a.type === type && !a.completed);
+    if (!action) {
+      if (mine.some((a) => a.type === type && a.completed)) want[doneKey] = true; // done by hand
+      return;
+    }
+    if (!action.isInProgress) {
+      // not your turn yet: her pick shown in your slot meanwhile
+      if (type === 'pick' && !want.hovered && action.championId !== champ.id) {
+        await call('PATCH', `/lol-champ-select/v1/session/actions/${action.id}`, { championId: champ.id });
+        want.hovered = true;
+      }
+      return;
+    }
+    const res = await call('PATCH', `/lol-champ-select/v1/session/actions/${action.id}`, { championId: champ.id, completed: true });
+    const after = (await call('GET', '/lol-champ-select/v1/session')).data;
+    const checked = after?.actions?.flat().find((a) => a.id === action.id);
+    if (res.status < 300 && checked?.completed && checked.championId === champ.id) {
+      want[doneKey] = true;
+      said({ what: type === 'ban' ? 'banned' : 'picked', champion: champ.name });
+    } else {
+      want[doneKey] = true; // banned or taken already: said once, not tried forever
+      said({ what: type === 'ban' ? 'banFailed' : 'pickFailed', champion: champ.name, why: res.data?.message || `${res.status}` });
+    }
+  };
+  await run('ban', want.ban, 'banDone');
+  await run('pick', want.pick, 'pickDone');
+}
+
+module.exports = { init, order, cancel, champion, keyOf };

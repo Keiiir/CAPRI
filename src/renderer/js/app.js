@@ -8,6 +8,7 @@ import { Guide } from './guide.js';
 import { Mission } from './mission.js';
 import { Chat } from './chat.js';
 import { Talk } from './talk.js';
+import { eventLine } from './lol.js';
 import { Setup } from './setup.js';
 import { Custom } from './custom.js';
 import { Bond, Jealousy } from './bond.js';
@@ -226,6 +227,8 @@ async function boot() {
   brain.onTalk = () => chat.start();
   // Talking to her out loud (talk.js): Ctrl+Alt+Space, her ears and voice on this PC
   const talk = new Talk({ chat, panel, capri, host, brain, voice });
+  // League of Legends (lol.js): what she did in the client, said when it happens
+  host.onLolEvent((event) => talk.announce(eventLine(event, brain.lang)));
   // Getting her chat going with buttons (setup.js): Ollama and a model, a key, or an address
   const setup = new Setup({ guide, panel, host, brain, capri, voice });
   guide.setup = setup;

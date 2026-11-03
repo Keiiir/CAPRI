@@ -8,6 +8,7 @@
 import { pick, fmt } from './util.js';
 import { ASSISTANT_NAMES } from './lines.js';
 import { parseReminder, parseWhen, clock } from './reminders.js';
+import { lolAsked, orderLine, cancelledLine } from './lol.js';
 
 const REMEMBER = 20; // messages she has in mind when answering
 const KEEP = 60;     // messages she remembers across restarts (memory.json)
@@ -297,6 +298,7 @@ export class Chat {
     // line about it comes under her answer (Claude Code, answering her chat, does things its own way)
     const asked = this.agent ? null : this.asked(text);
     if (asked?.kind === 'look') return this.sendLook(text, id);
+    if (asked?.kind === 'lol') return this.sendLol(asked, id, spoken);
     const early = asked && asked.kind !== 'close' ? this.doNow(asked) : null;
     this.bond?.heard(text); // "sorry": she lets it go
     await Promise.race([this.appsReady, new Promise((r) => setTimeout(r, 1500))]);
@@ -352,6 +354,26 @@ export class Chat {
     this.onAnswer?.(answer, { spoken, id });
     if (!this.agent) this.after(res.text, answer, asked, early, text);
     this.listApps(); // fresh for the next message
+  }
+
+  // League of Legends, asked for in her chat: done (or kept for when it's time) by main/lol.js, and her line about it is
+  // hers, not the model's, so she never claims something the client didn't confirm.
+  async sendLol(asked, id, spoken) {
+    const lang = this.brain.lang;
+    let line;
+    if (asked.cancel) {
+      this.host.lolCancel();
+      line = cancelledLine(lang);
+    } else {
+      line = orderLine(await this.host.lolOrder({ accept: asked.accept, ban: asked.ban, pick: asked.pick }), lang);
+    }
+    if (this.turn !== id) return;
+    this.turn = 0;
+    this.remember({ role: 'assistant', content: line });
+    this.panel.stream(line, { done: true });
+    this.panel.setFace('smug');
+    this.panel.setChatBusy(false);
+    this.onAnswer?.(line, { spoken, id });
   }
 
   // "Look at my screen" in her chat: she looks (asking you first, the first time) and answers here,
@@ -415,6 +437,8 @@ export class Chat {
   // { kind: 'media', action } | { kind: 'music', song } | { kind: 'close', name } | { kind: 'open', text }
   asked(text) {
     const count = text.trim().split(/\s+/).length;
+    const lol = lolAsked(text); // League of Legends: accept, ban, pick (lol.js)
+    if (lol) return lol;
     if (this.reminders) {
       const remind = parseReminder(text);
       if (remind) return { kind: 'remind', ...remind };

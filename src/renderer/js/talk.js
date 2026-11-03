@@ -332,6 +332,17 @@ export class Talk {
 
   // ---------- her voice ----------
 
+  // Something she has to tell you on her own (the match accepted, Leona banned…): in her chat if it's open, a panel of
+  // hers if not, and out loud.
+  announce(text) {
+    if (!text) return;
+    if (this.chat.open) this.panel.stream(text, { done: true });
+    else this.panel.say({ kind: 'info', face: 'smug', line: text, hold: 5000 });
+    this.capri.perform?.('hop');
+    if (this.speakingTurn !== -1 || !this.playing) this.speakingTurn = -1;
+    this.say(text);
+  }
+
   // "Set up ElevenLabs" in her menu: her key and Voice ID, pasted into her panel, then she tries it out loud
   async setupEleven(guide) {
     const es = this.brain.lang === 'es';

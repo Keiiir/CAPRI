@@ -21,6 +21,7 @@ const apps = require('./apps');
 const launch = require('./launch');
 const files = require('./files');
 const speech = require('./speech');
+const lol = require('./lol');
 const { ASSISTANTS, assistant } = require('./assistants');
 const activeAssistant = () => assistant(config.load().assistant); // Claude Code or Codex
 const activeHooks = () => activeAssistant().hooks;
@@ -853,6 +854,9 @@ function registerIpc() {
     }
   });
   const lineOfHers = () => (speechLang() === 'es' ? '¿Mejor así, choom? Esta es mi voz nueva.' : 'Better, choom? This is my new voice.');
+  // League of Legends (lol.js): accept the match, ban and pick, through the client's local API
+  ipcMain.handle('lol:order', (_e, ask) => lol.order(ask || {}));
+  ipcMain.on('lol:cancel', () => lol.cancel());
   ipcMain.handle('speech:hear', async (_e, samples) => {
     try {
       const text = await speech.hear(samples, speechLang());
@@ -1149,6 +1153,7 @@ function main() {
     globalShortcut.register('Control+Alt+C', () => toggleVisible());
     // talking to her out loud: press to talk, she stops listening when you stop (or press it again)
     if (!globalShortcut.register('Control+Alt+Space', () => sendCommand('talk'))) console.warn('[capri] Ctrl+Alt+Space is taken');
+    lol.init({ onEvent: (event) => overlay?.webContents.send('lol:event', event) });
     speech.init({ dir: path.join(app.getPath('userData'), 'speech'), fetch: (url, options) => net.fetch(url, options) });
     setTimeout(() => speech.warm(resolveLang(config.load().lang), config.load().voice).catch(() => {}), 8000); // her ears ready before you speak
     // the mic left open: you and her talk on and on, no key per sentence

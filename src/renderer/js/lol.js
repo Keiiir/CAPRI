@@ -1,0 +1,86 @@
+// League of Legends in her chat: what you ask for ("acepta la partida, banea a Leona y pickea a Lulu"), and her lines
+// about it. main/lol.js does the work in the client and only reports what really happened.
+
+const NAME = "([\\p{L}][\\p{L}'. ]{1,24}?)";
+const END = "(?=\\s*(?:,|;|\\.|!|\\?|$|\\s(?:y|e|and|luego|despu[ée]s|then|cuando|when|en|in|para|for|por|please|ya)\\b))";
+// speech-to-text writes "banea" as "vanea" (b and v sound the same in Spanish) and "pickea" as "piquea", "pikea", "pica"…
+const BAN = new RegExp(`\\b(?:[bv]ane[aá](?:me|le)?|[bv]anear|[bv]an|bloquea)\\s+(?:a\\s+|al\\s+|to\\s+)?${NAME}${END}`, 'iu');
+const PICK = new RegExp(`\\b(?:pi(?:ck|k|qu|c)?ea(?:me)?|pi(?:ck|k|qu)ear|pick|pilla(?:me)?|lockea(?:me)?|lock(?:\\s+in)?|selecciona|ponme|cógeme|cogeme|j[uú]egame|elige|escoge|coge)\\s+(?:a\\s+|al\\s+|con\\s+)?${NAME}${END}`, 'iu');
+const ACCEPT = /ac[eé]pt(?:a|ala|alo|ar)?\b.*\b(?:partida|cola|match|game|queue)\b|ac[eé]ptala|ac[eé]ptalo|accept (?:the |it)|accept\b.*\b(?:match|game|queue)\b/iu;
+const LEAGUE = /\b(?:lol|league|liga|partida|cola|champ|campe[oó]n|ranked|clasificatoria|normal|aram)\b/iu;
+const STOP = /\b(?:cancela|olv[ií]dalo|no (?:la )?aceptes|stop)\b.*\b(?:partida|lol|ban|pick|cola)\b/iu;
+const NOT_CHAMPS = new Set(['partida', 'la partida', 'cola', 'el juego', 'it', 'the game', 'match']);
+
+// { kind: 'lol', accept, ban, pick } or { kind: 'lol', cancel } or null
+export function lolAsked(text) {
+  if (STOP.test(text)) return { kind: 'lol', cancel: true };
+  const ban = BAN.exec(text)?.[1]?.trim();
+  const pick = PICK.exec(text)?.[1]?.trim();
+  const accept = ACCEPT.test(text);
+  const banName = ban && !NOT_CHAMPS.has(ban.toLowerCase()) ? ban : null;
+  const pickName = pick && !NOT_CHAMPS.has(pick.toLowerCase()) ? pick : null;
+  // "pick"/"ponme" alone could be about anything: a champion only with LoL in the sentence, or a ban next to it
+  const pickOk = pickName && (/\b(?:pi(?:ck|k|qu|c)ea\w*|pick|lockea\w*|lock)\b/iu.test(text) || LEAGUE.test(text) || banName);
+  if (!accept && !banName && !pickOk) return null;
+  return { kind: 'lol', accept, ban: banName, pick: pickOk ? pickName : null };
+}
+
+const LINES = {
+  es: {
+    client: 'No veo el cliente de LoL abierto. Ábrelo y me lo vuelves a pedir.',
+    unknown: (n) => `¿${n}? Ese campeón no existe, y mira que conozco a todos.`,
+    acceptNow: 'Partida aceptada.',
+    acceptLater: 'En cuanto salte la partida, la acepto yo.',
+    banLater: (c) => `${c} va fuera en cuanto nos toque banear.`,
+    pickLater: (c) => `Te dejo a ${c} marcada y la fijo en tu turno.`,
+    accepted: 'Partida aceptada. Ni se te ocurra esquivar.',
+    banned: (c) => `${c} baneada. De nada.`,
+    picked: (c) => `${c} fijada. Ahora no me hagas quedar mal.`,
+    banFailed: (c) => `No he podido banear a ${c}, alguien se me adelantó.`,
+    pickFailed: (c) => `${c} no se puede coger, está baneada o pillada. Elige otra rápido.`,
+    ingame: 'Dentro. A por ellos.',
+    cancelled: 'Vale, ya no toco nada de tu partida.',
+  },
+  en: {
+    client: "I can't see the League client. Open it and ask me again.",
+    unknown: (n) => `${n}? That's not a champion, and I know all of them.`,
+    acceptNow: 'Match accepted.',
+    acceptLater: "The second that match pops, I'm accepting it.",
+    banLater: (c) => `${c} is getting banned the moment it's our turn.`,
+    pickLater: (c) => `${c} is hovered, I'll lock her in on your turn.`,
+    accepted: "Match accepted. Don't you dare dodge.",
+    banned: (c) => `${c} banned. You're welcome.`,
+    picked: (c) => `${c} locked in. Don't make me look bad.`,
+    banFailed: (c) => `Couldn't ban ${c}, someone beat me to it.`,
+    pickFailed: (c) => `${c} is banned or taken. Pick someone else, quick.`,
+    ingame: "We're in. Go get them.",
+    cancelled: "Fine, I'm not touching your match.",
+  },
+};
+
+const linesFor = (lang) => LINES[lang] || LINES.en;
+
+// what she says right after you ask
+export function orderLine(res, lang) {
+  const t = linesFor(lang);
+  if (!res.ok) return res.error === 'client' ? t.client : `${t.client} (${res.error})`;
+  const parts = [];
+  for (const n of res.unknown || []) parts.push(t.unknown(n));
+  for (const e of res.done || []) parts.push(eventLine(e, lang));
+  for (const l of res.later || []) {
+    if (l.what === 'accept') parts.push(t.acceptLater);
+    if (l.what === 'ban') parts.push(t.banLater(l.champion));
+    if (l.what === 'pick') parts.push(t.pickLater(l.champion));
+  }
+  return parts.filter(Boolean).join(' ') || t.acceptNow;
+}
+
+// what she says when it happens
+export function eventLine(e, lang) {
+  const t = linesFor(lang);
+  const say = t[e.what];
+  if (typeof say === 'function') return say(e.champion);
+  return say || '';
+}
+
+export const cancelledLine = (lang) => linesFor(lang).cancelled;
