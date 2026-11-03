@@ -195,10 +195,11 @@ export class Chat {
     return this.brain.t.chat;
   }
 
-  async start() {
+  // spoken: opened by voice ("Oye Capri"), so the keyboard stays where it is (your game keeps it)
+  async start({ spoken = false } = {}) {
     const { capri, host, t } = this;
     if (this.open) {
-      this.panel.chatInput.focus();
+      if (!spoken) this.panel.chatInput.focus();
       return;
     }
     if (capri.stowed) {
@@ -244,7 +245,7 @@ export class Chat {
     const moody = !tiny && feeling && t.moody[feeling];
     const hello = moody ? fmt(pick(moody), this.bond.mood.vars) : pick(this.history.length ? t.again : t.hello);
     this.opening = moody ? hello : null;
-    host.focusOverlay(true); // the keyboard, for typing to her
+    if (!spoken) host.focusOverlay(true); // the keyboard, for typing to her
     const shown = this.panel.say({
       kind: 'chat',
       face: moody ? MOOD_FACE[feeling] : 'look',
@@ -272,7 +273,7 @@ export class Chat {
       return;
     }
     this.open = true;
-    setTimeout(() => this.panel.chatInput.focus(), 150); // once the overlay has the keyboard
+    if (!spoken) setTimeout(() => this.panel.chatInput.focus(), 150); // once the overlay has the keyboard
     capri.perform('hop');
     capri.nextMove = capri.nextGaze = performance.now() + STAY_MS;
   }

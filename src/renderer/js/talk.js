@@ -13,10 +13,16 @@ const LONGEST_MS = 30000;         // a single turn never runs longer
 const PREROLL = 7;                // frames kept from before you start talking, mic left open (~0.9 s)
 const RESUME_AFTER_MS = 400;      // she's done talking: this long, then she listens again
 const WARM_MS = 20000;            // after you spoke, the mic stays ready this long, so the next press is instant
-const WAKE_QUIET_MS = 700;        // waiting for her name: a phrase ends after this much quiet
-const WAKE_LONGEST_MS = 5000;     // longer than this, it's not someone calling her
-// "oye Capri", "hey Capri", "ok Capri", "eh Capri", "Capri" (and what the ears make of her name), then maybe the ask
-const WAKE = /^\s*(?:(?:oye|oiga|hey|ey|eh|ok|okay|okey|hola|vale)[\s,!.]+)?(?:capri|capi|cabri|gabri|kapri)\b[\s,!.:?]*(.*)$/i;
+const WAKE_QUIET_MS = 600;        // waiting for her name: a phrase ends after this much quiet
+const WAKE_LONGEST_MS = 9000;     // a phrase is cut here and heard anyway ("Oye Capri, acepta, banea a… y pickea a…")
+const TALK_IDLE_MS = 30000;       // called by her name: this long without you saying anything, she goes back to waiting for it
+// "oye Capri", "hey Capri", "ok Capri", "eh Capri", "Capri" (and what the ears make of both), then maybe the ask.
+// Heard without accents or capitals; one stray word before is fine ("bueno, oye Capri").
+const CALL = '(?:oye|oie|olle|oyes|hoy|oi|oiga|hey|ei|ey|eh|ok|okay|okey|oke|hola|vale|venga)';
+const NAME = '(?:capri|kapri|capry|kapry|cabri|kabri|gabri|capi|kapi|capre|capris|caprii|cappri|capri)';
+const WAKE = new RegExp(`^\\W*(?:\\w+\\W+)?(?:${CALL}\\W+)?${NAME}\\b\\W*(.*)$`, 'i');
+const BYE = /^\W*(?:ad[ií]os|hasta luego|nos vemos|ya est[aá]|eso es todo|nada m[aá]s|para ya|c[aá]llate un rato|gracias,? capri|bye|that'?s all)\b/i;
+const plain = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const CUT_IN_FRAMES = 3;          // you talking over her this many frames in a row (~0.4 s) cuts her off
 const SENTENCE = /[^.!?¡¿…\n]*[.!?…]+["'»)\]]*(?=\s|$)|[^\n]+\n/g;
 
@@ -106,6 +112,8 @@ export class Talk {
   // Ctrl+Alt+M: the mic left open, or closed again
   async toggleOpen() {
     if (this.openMode) {
+      this.byName = false;
+      this.byeAfter = false;
       this.setOpen(false);
       this.hush();
       this.closeMic();
@@ -259,7 +267,7 @@ export class Talk {
   // waiting for her name: a short phrase, then heard to see if it starts with it
   wakeFrame(input, rms) {
     // timed in audio, not on the clock (128 ms a frame), so a busy PC can't stretch or squeeze a phrase
-    const loud = rms > Math.max(0.018, this.floor * 3.5);
+    const loud = rms > Math.max(0.012, this.floor * 3);
     this.frames.push(Float32Array.from(input));
     if (loud) {
       this.wakeSpoke = (this.wakeSpoke || 0) + 1;
@@ -279,7 +287,6 @@ export class Talk {
       this.frames = [];
       this.wakeSpoke = 0;
       this.wakeQuiet = 0;
-      if (long) return; // a long speech isn't someone calling her: not even heard
       this.state = 'wake-hearing';
       this.host.speechHear(samples).then((res) => this.woken(res?.ok ? res.text : ''));
     }
@@ -287,28 +294,53 @@ export class Talk {
 
   async woken(text) {
     if (this.state !== 'wake-hearing') return;
-    const m = WAKE.exec(text || '');
+    const m = WAKE.exec(plain(text));
     if (!m) {
       this.state = 'waking';
       return;
     }
-    const rest = m[1].trim();
+    const rest = (text || '').trim().split(/\s+/).slice(-m[1].split(/\s+/).filter(Boolean).length).join(' ');
     this.state = 'idle';
+    this.voice?.play('blip');
     this.reactions?.listening();
     if (!(await this.ready())) return this.startWake();
-    await this.chat.start();
+    await this.chat.start({ spoken: true });
     if (!this.chat.open) return this.startWake();
     if (this.chat.turn) this.chat.stopTurn();
     this.hush();
-    // "Oye Capri, acepta la partida": said in one go. "Oye Capri": she listens for what comes next.
-    if (rest.split(/\s+/).length >= 2) return this.chat.send(rest, { spoken: true });
-    return this.listen();
+    // a voice chat now, like Ctrl+Alt+M: you talk, she answers, she listens again, until you say goodbye,
+    // press Ctrl+Alt+M, or go quiet for a while
+    this.byName = true;
+    this.closeMic();
+    this.setOpen(true);
+    this.byeAfter = false;
+    // "Oye Capri, acepta la partida": the ask came with her name
+    if (m[1].trim().split(/\s+/).length >= 2) {
+      if (!(await this.openMic())) return this.setOpen(false);
+      this.state = 'waiting';
+      this.doneAt = 0;
+      return this.chat.send(rest, { spoken: true });
+    }
+    await this.listen();
+    if (!this.mic) this.setOpen(false);
+  }
+
+  // the voice chat started by her name, over: back to waiting for it
+  endByName() {
+    this.byName = false;
+    this.byeAfter = false;
+    this.setOpen(false);
+    this.state = 'idle';
+    this.panel.el.classList.remove('is-listening');
+    this.restorePlaceholder();
+    this.closeMic();
   }
 
   // listening (again): a fresh sentence
   resume() {
     this.frames = [];
     this.started = performance.now();
+    this.idleSince = this.started;
     this.spokeAt = 0;
     this.lastVoice = 0;
     this.state = 'listening';
@@ -337,6 +369,8 @@ export class Talk {
       this.floor = this.floor * 0.95 + rms * 0.05;
     }
     if (this.openMode && !this.spokeAt) {
+      // called by her name and you've said nothing more in a while: she goes back to waiting for it
+      if (this.byName && now - (this.idleSince || now) > TALK_IDLE_MS) return this.endByName();
       this.lastFrameAt = now;
       // waiting for you to start: only the last moment before you do is kept
       if (this.frames.length > PREROLL) this.frames.shift();
@@ -418,6 +452,7 @@ export class Talk {
     if (open) {
       this.state = 'waiting';
       this.doneAt = 0;
+      if (this.byName && BYE.test(plain(res.text))) this.byeAfter = true; // she answers, then waits for her name again
     }
     await this.chat.send(res.text, { spoken: true });
     return undefined;
@@ -606,7 +641,10 @@ export class Talk {
       const quiet = !this.chat.turn && !this.playing && !this.queue.length;
       if (!quiet) this.doneAt = 0;
       else if (!this.doneAt) this.doneAt = performance.now();
-      else if (performance.now() - this.doneAt > RESUME_AFTER_MS) this.resume();
+      else if (performance.now() - this.doneAt > RESUME_AFTER_MS) {
+        if (this.byeAfter) this.endByName();
+        else this.resume();
+      }
     }
     let level = 0;
     if (this.playing && this.out) {

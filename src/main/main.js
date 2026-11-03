@@ -1195,7 +1195,8 @@ function main() {
     }
     // her private things sealed (and the old plain files from before, sealed too)
     config.load(true);
-    config.save({});
+    config.save(config.load().wakeOnce ? {} : { wakeWord: true, wakeOnce: true }); // "Oye Capri" on, once: always listening for her name
+
     if (fs.existsSync(path.join(app.getPath('userData'), 'memory.json'))) saveMemory({});
     // diagnostics off: no recordings of your voice or screen left lying around
     if (!config.load().voiceDebug) {
