@@ -866,3 +866,9 @@ html[data-motion='reduced'] .panel__line.is-glitching,
 html[data-motion='reduced'] .panel[data-kind='alert'] .panel__state {
   animation: none !important;
 }
+
+/* listening to you (talk.js): the panel's edge pulses red */
+.panel.is-listening { filter: drop-shadow(6px 6px 0 var(--red)); animation: listening 900ms steps(2, jump-none) infinite; }
+.panel.is-listening .panel__input::placeholder { color: var(--red); opacity: 1; }
+@keyframes listening { 50% { filter: drop-shadow(6px 6px 0 var(--violet)); } }
+@media (prefers-reduced-motion: reduce) { .panel.is-listening { animation: none; } }

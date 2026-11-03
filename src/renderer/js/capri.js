@@ -463,6 +463,14 @@ export class Capri {
     if (this.stance === 'fly') this.flyPose(pose);
     else if (this.stance === 'held') this.heldPose(pose);
     if (this.override) Object.assign(pose, this.override);
+    // talking out loud (talk.js): her mane swells and her head nods with her voice
+    const v = this.voiceLevel || 0;
+    if (v > 0.02 && !SPUN.has(this.stance) && !this.dragging) {
+      pose.mane += v * 0.45;
+      pose.head += Math.sin(now / 85) * v * 0.06;
+      pose.bob -= v * 4;
+      pose.sy *= 1 + v * 0.035;
+    }
 
     p.head = pose.head;
     p.mane = pose.mane;

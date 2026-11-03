@@ -20,6 +20,7 @@ const setup = require('./setup');
 const apps = require('./apps');
 const launch = require('./launch');
 const files = require('./files');
+const speech = require('./speech');
 const { ASSISTANTS, assistant } = require('./assistants');
 const activeAssistant = () => assistant(config.load().assistant); // Claude Code or Codex
 const activeHooks = () => activeAssistant().hooks;
@@ -328,6 +329,7 @@ function rebuildTray() {
     { label: t.help, click: () => sendCommand('welcome') },
     ...(cfg.claude ? [{ label: t.report, click: () => sendCommand('report') }] : []),
     { label: t.talk, click: () => sendCommand('chat') },
+    { label: t.voiceTalk, accelerator: 'Ctrl+Alt+Space', click: () => sendCommand('talk') },
     { label: t.lookNow, click: () => sendCommand('look') },
     {
       label: t.reminders,
@@ -781,6 +783,34 @@ function registerIpc() {
   ipcMain.handle('chat:memory', () => readMemory().history || []);
   ipcMain.on('chat:remember', (_e, history) => Array.isArray(history) && saveMemory({ history }));
   ipcMain.on('chat:ollama', () => shell.openExternal(OLLAMA_SITE));
+  // talking out loud (speech.js): her ears and her voice, on this PC
+  const speechLang = () => resolveLang(config.load().lang);
+  ipcMain.handle('speech:status', () => speech.status(speechLang()));
+  ipcMain.handle('speech:prepare', async () => {
+    try {
+      const lang = speechLang();
+      await speech.prepare(lang, (p) => overlay?.webContents.send('speech:progress', p));
+      await speech.warm(lang);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  ipcMain.handle('speech:hear', async (_e, samples) => {
+    try {
+      return { ok: true, text: await speech.hear(samples, 16000) };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  ipcMain.handle('speech:say', async (_e, text) => {
+    try {
+      const audio = await speech.say(text, speechLang());
+      return audio ? { ok: true, samples: audio.samples, sampleRate: audio.sampleRate } : { ok: true, samples: null };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
   // setting her up with buttons (setup.js): Ollama and a model, or a key, or an address
   const progress = (payload) => overlay?.webContents.send('setup:progress', payload);
   let pulling = null; // AbortController of the model being fetched
@@ -1054,6 +1084,10 @@ function main() {
       console.log('[capri] visual-only mode: bridge and window watcher disabled');
     }
     globalShortcut.register('Control+Alt+C', () => toggleVisible());
+    // talking to her out loud: press to talk, she stops listening when you stop (or press it again)
+    if (!globalShortcut.register('Control+Alt+Space', () => sendCommand('talk'))) console.warn('[capri] Ctrl+Alt+Space is taken');
+    speech.init({ dir: path.join(app.getPath('userData'), 'speech'), fetch: (url) => net.fetch(url) });
+    setTimeout(() => speech.warm(resolveLang(config.load().lang)).catch(() => {}), 8000); // her ears ready before you speak
     if (!VISUAL_ONLY) {
       llm.restoreClaude(readMemory().claude);
       refreshModels();

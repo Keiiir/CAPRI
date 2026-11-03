@@ -68,4 +68,9 @@ contextBridge.exposeInMainWorld('host', {
   webSearch: (query) => ipcRenderer.invoke('web:search', query),
   openSite: (address) => ipcRenderer.invoke('apps:site', address),
   focusOverlay: (on) => ipcRenderer.send('overlay:focus', Boolean(on)),
+  speechStatus: () => ipcRenderer.invoke('speech:status'),
+  speechPrepare: () => ipcRenderer.invoke('speech:prepare'),
+  speechHear: (samples) => ipcRenderer.invoke('speech:hear', samples),
+  speechSay: (text) => ipcRenderer.invoke('speech:say', text),
+  onSpeechProgress: on('speech:progress'),
 });

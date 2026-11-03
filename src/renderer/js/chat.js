@@ -169,6 +169,10 @@ export class Chat {
     this.jealousy = null;  // and how she takes your other AIs
     this.onMessage = null; // () => void: you said something to her
     this.waitingWhen = null; // a reminder you asked for without saying when: { text, until }
+    this.spokenTurn = false; // the message being answered was said out loud (talk.js), so is the answer
+    this.onStream = null;    // (id, text) => void: her answer so far (talk.js says it as it comes)
+    this.onAnswer = null;    // (answer, { spoken, id }) => void: her whole answer
+    this.onClosed = null;    // () => void: her chat closed
     host.onChatDelta(({ id, text }) => this.onDelta(id, text));
   }
 
@@ -263,15 +267,25 @@ export class Chat {
     this.open = false;
     if (this.turn) this.host.chatStop(this.turn);
     this.turn = 0;
+    this.onClosed?.();
     this.host.focusOverlay(false);
     this.capri.nextMove = performance.now() + 30000;
     this.capri.nextGaze = performance.now() + 60000;
   }
 
-  async send(text) {
+  // the answer coming in is dropped (you cut in to say something else)
+  stopTurn() {
+    if (!this.turn) return;
+    this.host.chatStop(this.turn);
+    this.turn = 0;
+    this.panel.setChatBusy(false);
+  }
+
+  async send(text, { spoken = false } = {}) {
     if (this.turn || !this.open) return;
     const id = Date.now();
     this.turn = id;
+    this.spokenTurn = spoken;
     this.answer = '';
     this.history.push({ role: 'user', content: text });
     this.panel.setChatBusy(true);
@@ -322,8 +336,10 @@ export class Chat {
       this.history.pop();
       this.panel.setFace('wide');
       // too busy or gone even after trying other models (main.js): said plainly, not the server's JSON
-      this.panel.stream(res.code === 'busy' ? this.t.swamped : res.code === 'gone' ? this.t.gone : `${this.t.failed} ${res.error}`, { done: true });
+      const why = res.code === 'busy' ? this.t.swamped : res.code === 'gone' ? this.t.gone : `${this.t.failed} ${res.error}`;
+      this.panel.stream(why, { done: true });
       this.panel.setChatBusy(false);
+      this.onAnswer?.(why, { spoken, id });
       return;
     }
     const answer = clean(res.text) || '…';
@@ -332,6 +348,7 @@ export class Chat {
     this.panel.stream(answer, { done: true });
     this.panel.setFace(mood(answer));
     this.panel.setChatBusy(false);
+    this.onAnswer?.(answer, { spoken, id });
     if (!this.agent) this.after(res.text, answer, asked, early, text);
     this.listApps(); // fresh for the next message
   }
@@ -769,8 +786,10 @@ export class Chat {
   onDelta(id, piece) {
     if (id !== this.turn) return;
     this.answer += piece;
-    this.panel.stream(clean(this.answer));
-    this.voice.play('blip'); // her blips as the words come in
+    const shown = clean(this.answer);
+    this.panel.stream(shown);
+    if (this.spokenTurn) this.onStream?.(id, shown); // her real voice instead of her blips
+    else this.voice.play('blip'); // her blips as the words come in
   }
 
   // Her language, in it, for right by the message (above).

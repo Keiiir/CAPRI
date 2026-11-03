@@ -1,0 +1,358 @@
+// Talking to her out loud: Ctrl+Alt+Space (or her menu) and you speak; she stops listening when you go
+// quiet (or press it again), hears you on your PC (speech.js), answers in her chat as usual, and says
+// it out loud, sentence by sentence as it comes in. Press it while she talks and she stops to listen.
+
+const SAMPLE_RATE = 16000;
+const FRAME = 2048;               // samples per mic frame (128 ms)
+const QUIET_AFTER_MS = 1300;      // this long without your voice after you spoke: you're done
+const NOTHING_AFTER_MS = 8000;    // nothing said at all in this long: she gives up
+const LONGEST_MS = 30000;         // a single turn never runs longer
+const SENTENCE = /[^.!?¡¿…\n]*[.!?…]+["'»)\]]*(?=\s|$)|[^\n]+\n/g;
+
+const WORDS = {
+  es: {
+    listening: 'Te escucho… (Ctrl+Alt+Space para enviar)',
+    hearing: 'Procesando lo que has dicho…',
+    nothing: 'No te he oído nada, choom. Prueba otra vez.',
+    noMic: 'No puedo abrir tu micrófono:',
+    download: (mb) => `Me falta bajar mis oídos y mi voz (${mb} MB, solo una vez). Voy a ello…`,
+    downloading: (what, pct) => `Descargando ${what}… ${pct} %`,
+    unpacking: (what) => `Instalando ${what}…`,
+    ready: 'Lista. Ya puedes hablarme.',
+    failed: 'No he podido preparar la voz:',
+    engine: 'Falta el motor de voz. Ejecuta "npm install" en la carpeta de CAPRI.',
+    ears: 'mis oídos', voice: 'mi voz',
+  },
+  en: {
+    listening: 'Listening… (Ctrl+Alt+Space to send)',
+    hearing: 'Working out what you said…',
+    nothing: "Didn't catch a thing, choom. Try again.",
+    noMic: "Can't open your mic:",
+    download: (mb) => `I need my ears and my voice first (${mb} MB, just once). On it…`,
+    downloading: (what, pct) => `Downloading ${what}… ${pct} %`,
+    unpacking: (what) => `Installing ${what}…`,
+    ready: 'Ready. Talk to me.',
+    failed: "Couldn't set up my voice:",
+    engine: 'The voice engine is missing. Run "npm install" in the CAPRI folder.',
+    ears: 'my ears', voice: 'my voice',
+  },
+};
+
+export class Talk {
+  constructor({ chat, panel, capri, host, brain }) {
+    this.chat = chat;
+    this.panel = panel;
+    this.capri = capri;
+    this.host = host;
+    this.brain = brain;
+    this.state = 'idle'; // idle, preparing, listening, hearing
+    this.mic = null;     // { stream, ctx, node, source }
+    this.frames = [];
+    this.out = null;     // her voice: { ctx, analyser, data }
+    this.queue = [];     // sentences waiting to be said, in order: Promise<{ samples, sampleRate } | null>
+    this.playing = null; // the AudioBufferSourceNode she's saying now
+    this.speakingTurn = 0;
+    this.spokenUpTo = 0; // how much of the answer coming in has been queued already
+    this.level = 0;
+    host.onSpeechProgress((p) => this.progress(p));
+    chat.onStream = (id, text) => this.onStream(id, text);
+    chat.onAnswer = (answer, info) => this.onAnswer(answer, info);
+    chat.onClosed = () => {
+      this.hush();
+      if (this.state === 'listening') {
+        this.state = 'idle';
+        this.closeMic();
+        this.panel.el.classList.remove('is-listening');
+      }
+    };
+    requestAnimationFrame(() => this.tick());
+  }
+
+  get w() {
+    return WORDS[this.brain.lang] || WORDS.en;
+  }
+
+  // Ctrl+Alt+Space
+  async toggle() {
+    if (this.state === 'listening') return this.finish();
+    if (this.state === 'preparing' || this.state === 'hearing') return undefined;
+    this.hush(); // she was talking: you cut in
+    if (!(await this.ready())) return undefined;
+    await this.chat.start();
+    if (!this.chat.open) return undefined; // nothing to answer with yet: her setup is up instead
+    if (this.chat.turn) this.chat.stopTurn();
+    return this.listen();
+  }
+
+  // ---------- her ears and her voice, downloaded the first time ----------
+
+  async ready() {
+    const status = await this.host.speechStatus();
+    if (status.ok) return true;
+    const { w } = this;
+    await this.chat.start();
+    if (!status.engine) {
+      this.note(`${w.engine} (${status.engineError})`);
+      return false;
+    }
+    this.state = 'preparing';
+    this.note(w.download(Math.round(status.bytes / 1e6)));
+    const res = await this.host.speechPrepare();
+    this.state = 'idle';
+    this.note(res.ok ? w.ready : `${w.failed} ${res.error}`);
+    return res.ok; // set up: she listens right away
+  }
+
+  progress({ id, step, got, total }) {
+    const { w } = this;
+    const what = id === 'ears' ? w.ears : w.voice;
+    if (step === 'download') this.placeholder(w.downloading(what, total ? Math.floor((got / total) * 100) : '…'));
+    else if (step === 'unpack') this.placeholder(w.unpacking(what));
+  }
+
+  // ---------- listening ----------
+
+  async listen() {
+    const { w } = this;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    } catch (err) {
+      this.note(`${w.noMic} ${err.message}`);
+      return;
+    }
+    const ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
+    const source = ctx.createMediaStreamSource(stream);
+    const node = ctx.createScriptProcessor(FRAME, 1, 1);
+    this.frames = [];
+    this.started = performance.now();
+    this.spokeAt = 0;
+    this.lastVoice = 0;
+    this.floor = 0.004; // the room's own noise, learned as it goes
+    node.onaudioprocess = (e) => this.onFrame(e.inputBuffer.getChannelData(0));
+    source.connect(node);
+    node.connect(ctx.destination); // a ScriptProcessor only runs while connected (it outputs silence)
+    this.mic = { stream, ctx, node, source };
+    this.state = 'listening';
+    this.panel.el.classList.add('is-listening');
+    this.placeholder(w.listening);
+    this.capri.perform?.('curious', this.capri.towardCenter?.() ?? 0);
+  }
+
+  onFrame(input) {
+    if (this.state !== 'listening') return;
+    this.frames.push(Float32Array.from(input));
+    let sum = 0;
+    for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
+    const rms = Math.sqrt(sum / input.length);
+    this.level = Math.min(1, rms * 12);
+    const now = performance.now();
+    const loud = rms > Math.max(0.012, this.floor * 3);
+    if (loud) {
+      if (!this.spokeAt) this.spokeAt = now;
+      this.lastVoice = now;
+    } else {
+      this.floor = this.floor * 0.95 + rms * 0.05;
+    }
+    const elapsed = now - this.started;
+    if (this.spokeAt && now - this.lastVoice > QUIET_AFTER_MS) this.finish();
+    else if (!this.spokeAt && elapsed > NOTHING_AFTER_MS) this.finish();
+    else if (elapsed > LONGEST_MS) this.finish();
+  }
+
+  closeMic() {
+    const mic = this.mic;
+    this.mic = null;
+    if (!mic) return;
+    mic.node.onaudioprocess = null;
+    try { mic.source.disconnect(); mic.node.disconnect(); } catch { /* already gone */ }
+    mic.stream.getTracks().forEach((track) => track.stop());
+    mic.ctx.close().catch(() => {});
+  }
+
+  async finish() {
+    if (this.state !== 'listening') return;
+    const { w } = this;
+    const spoke = Boolean(this.spokeAt);
+    this.state = 'hearing';
+    this.closeMic();
+    this.level = 0;
+    this.panel.el.classList.remove('is-listening');
+    const samples = join(this.frames);
+    this.frames = [];
+    if (!spoke) {
+      this.state = 'idle';
+      this.restorePlaceholder();
+      this.note(w.nothing);
+      return;
+    }
+    this.placeholder(w.hearing);
+    const res = await this.host.speechHear(samples);
+    this.state = 'idle';
+    this.restorePlaceholder();
+    if (!res.ok) return this.note(`${w.failed} ${res.error}`);
+    if (!res.text) return this.note(w.nothing);
+    return this.chat.send(res.text, { spoken: true });
+  }
+
+  // ---------- her voice ----------
+
+  // Her answer coming in: each sentence finished so far goes off to be said.
+  onStream(id, text) {
+    if (!this.chat.spokenTurn || id !== this.chat.turn) return;
+    if (this.speakingTurn !== id) {
+      this.speakingTurn = id;
+      this.spokenUpTo = 0;
+      this.lastSaid = '';
+    }
+    this.queueSentences(text, false);
+    this.saidSoFar = text.slice(0, this.spokenUpTo);
+  }
+
+  // Her whole answer: whatever's left of it.
+  onAnswer(answer, { spoken, id }) {
+    if (!spoken) return;
+    if (this.speakingTurn !== id) {
+      this.speakingTurn = id;
+      this.spokenUpTo = 0;
+      this.lastSaid = '';
+    } else if (this.lastSaid && !answer.startsWith(this.saidSoFar)) {
+      // the finished answer was tidied up (a tag cut out…): carry on after the last sentence she said
+      const at = answer.indexOf(this.lastSaid);
+      this.spokenUpTo = at >= 0 ? at + this.lastSaid.length : answer.length;
+    }
+    this.queueSentences(answer, true);
+  }
+
+  queueSentences(text, done) {
+    const rest = text.slice(this.spokenUpTo);
+    SENTENCE.lastIndex = 0;
+    let used = 0;
+    let m;
+    while ((m = SENTENCE.exec(rest))) {
+      if (!m[0].trim()) {
+        SENTENCE.lastIndex++;
+        continue;
+      }
+      this.say(m[0]);
+      used = m.index + m[0].length;
+    }
+    if (done && rest.slice(used).trim()) {
+      this.say(rest.slice(used));
+      used = rest.length;
+    }
+    this.spokenUpTo += used;
+  }
+
+  say(sentence) {
+    this.lastSaid = sentence.trim();
+    const turn = this.speakingTurn;
+    this.queue.push({ turn, audio: this.host.speechSay(sentence.trim()) });
+    if (!this.playing && this.queue.length === 1) this.playNext();
+  }
+
+  async playNext() {
+    const next = this.queue[0];
+    if (!next) return;
+    const res = await next.audio;
+    if (this.queue[0] !== next) return; // hushed meanwhile
+    if (!res?.ok || !res.samples?.length) {
+      if (res && !res.ok) console.warn('[capri] voice:', res.error);
+      this.queue.shift();
+      this.playNext();
+      return;
+    }
+    const out = this.ensureOut();
+    if (out.ctx.state === 'suspended') await out.ctx.resume();
+    const buffer = out.ctx.createBuffer(1, res.samples.length, res.sampleRate);
+    buffer.copyToChannel(Float32Array.from(res.samples), 0);
+    const src = out.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(out.analyser);
+    this.playing = src;
+    src.onended = () => {
+      if (this.playing !== src) return;
+      this.playing = null;
+      this.queue.shift();
+      this.playNext();
+    };
+    src.start();
+  }
+
+  ensureOut() {
+    if (this.out) return this.out;
+    const ctx = new AudioContext();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    const gain = ctx.createGain();
+    gain.gain.value = 1;
+    analyser.connect(gain).connect(ctx.destination);
+    this.out = { ctx, analyser, gain, data: new Float32Array(analyser.fftSize) };
+    return this.out;
+  }
+
+  // She stops talking (you cut in, or her chat closed).
+  hush() {
+    this.queue = [];
+    const src = this.playing;
+    this.playing = null;
+    if (src) {
+      src.onended = null;
+      try { src.stop(); } catch { /* not started */ }
+    }
+    this.speakingTurn = 0;
+  }
+
+  get speaking() {
+    return Boolean(this.playing);
+  }
+
+  // her voice (or yours while she listens) moves her: read every frame
+  tick() {
+    let level = 0;
+    if (this.playing && this.out) {
+      const { analyser, data } = this.out;
+      analyser.getFloatTimeDomainData(data);
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
+      level = Math.min(1, Math.sqrt(sum / data.length) * 5);
+    } else if (this.state === 'listening') {
+      level = this.level * 0.4;
+    }
+    const was = this.capri.voiceLevel || 0;
+    this.capri.voiceLevel = level > was ? level : was * 0.82 + level * 0.18; // quick to open, slower to close
+    requestAnimationFrame(() => this.tick());
+  }
+
+  // ---------- what the panel shows ----------
+
+  note(line) {
+    if (this.chat.open) this.panel.stream(line, { done: true });
+    else console.warn('[capri]', line);
+  }
+
+  placeholder(text) {
+    if (!this.panel.chatInput) return;
+    if (this.savedPlaceholder == null) this.savedPlaceholder = this.panel.chatInput.placeholder;
+    this.panel.chatInput.placeholder = text;
+  }
+
+  restorePlaceholder() {
+    if (this.savedPlaceholder == null || !this.panel.chatInput) return;
+    this.panel.chatInput.placeholder = this.savedPlaceholder;
+    this.savedPlaceholder = null;
+  }
+}
+
+function join(frames) {
+  const total = frames.reduce((n, f) => n + f.length, 0);
+  const out = new Float32Array(total);
+  let at = 0;
+  for (const f of frames) {
+    out.set(f, at);
+    at += f.length;
+  }
+  return out;
+}
