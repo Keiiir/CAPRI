@@ -7,3 +7,7 @@ Thumbs.db
 
 # local debug captures
 captures/
+
+# marca del modo prueba en USB: solo en la copia del USB
+portable.txt
+datos/
