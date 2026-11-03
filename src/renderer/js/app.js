@@ -232,7 +232,7 @@ async function boot() {
   readIcons();
   setInterval(readIcons, 20000);
   // her reactions (reactions.js): which of her animations she plays, from what you say and what happens
-  const reactions = new Reactions({ capri });
+  const reactions = new Reactions({ capri, voice });
   chat.reactions = reactions;
   const talk = new Talk({ chat, panel, capri, host, brain, voice });
   talk.reactions = reactions;

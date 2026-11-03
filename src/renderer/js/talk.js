@@ -225,6 +225,7 @@ export class Talk {
     this.panel.el.classList.add('is-listening');
     this.placeholder(this.openMode ? this.w.open : this.w.listening);
     this.voice?.play('blip'); // ready: you can talk now
+    this.reactions?.listening();
   }
 
   onFrame(input) {
