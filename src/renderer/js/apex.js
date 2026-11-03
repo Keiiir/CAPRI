@@ -9,7 +9,7 @@ import { pick } from './util.js';
 const EVERY_MS = 250;
 const SAY_GAP_MS = 3000;      // between two lines of hers during a fight
 const SAME_EVERY_MS = 15000;  // the same kind of line, at most this often
-const HIT_POINTS = 10;        // lost this much (health and shield) between two steady readings: you're being shot
+const HIT_POINTS = 5;         // health lost between two steady readings: you've been hurt
 const STEADY = 4;             // readings in a row that must agree (one second)
 const QUIET_MS = 60000;       // "me disparan": out of the way this long
 const LOST_AFTER = 12;        // frames without the bar (a menu, the map, dead): it's looked for again
@@ -17,7 +17,7 @@ const LOST_AFTER = 12;        // frames without the bar (a menu, the map, dead):
 const LINES = {
   es: {
     on: ['Modo Apex. Yo vigilo tu vida, tú dispara.', 'A ver qué tal se te da hoy. Te cubro la espalda.'],
-    hit: ['¡Te están dando!', '¡Cuidado, te disparan!', 'Eso ha dolido.', '¡A cubierto!'],
+    hit: ['Te han hecho daño.', 'Te baja la vida, ojo.', 'Eso te ha dolido.', 'Te están quitando vida.'],
     cracked: ['¡Escudo roto!', 'Sin escudo, ojo.', 'Te han dejado sin escudo.'],
     low: ['¡Cúrate ya!', 'Estás a nada, métete a cubierto.', 'Vida baja, no te asomes.'],
     healed: ['Como nuevo.', 'Mucho mejor.', 'Vale, vuelves a estar entero.'],
@@ -27,7 +27,7 @@ const LINES = {
   },
   en: {
     on: ["Apex mode. I'll watch your health, you shoot.", "Let's see how you do today. I've got your back."],
-    hit: ["You're getting hit!", 'Watch it, they are shooting you!', 'That one hurt.', 'Take cover!'],
+    hit: ['You took damage.', 'Your health is dropping, careful.', 'That one hurt.', "They're taking your health."],
     cracked: ['Shield cracked!', 'No shield, careful.', 'They broke your shield.'],
     low: ['Heal up, now!', "You're one shot, get to cover.", "Low health, don't peek."],
     healed: ['Good as new.', 'Much better.', "Okay, you're back in one piece."],
@@ -127,6 +127,7 @@ export class Apex {
     this.lost = 0;
     if (!this.bar) {
       this.bar = read.bar;
+      this.calmUntil = Date.now() + 5000; // the first seconds: she only notes the shield you start with
       this.placeSeats(vw, vh);
     }
     this.react(read);
@@ -171,11 +172,14 @@ export class Apex {
       this.best = steadyTier || this.best || null;
       return undefined;
     }
-    const lost = prev.health + prev.shield - (now2.health + now2.shield);
+    const lost = prev.health - now2.health; // only your health counts: losing shield alone isn't worth a word
     if (prev.health > 30 && now2.health <= 30 && now2.health > 0) return this.event('low', 'alarm');
-    if (prev.shield >= 20 && now2.shield === 0 && now2.health > 0) return this.event('cracked', 'shake');
     if (lost >= HIT_POINTS) return this.event('hit', 'flinch');
     if (prev.health < 60 && now2.health >= 98) return this.event('healed', 'hop');
+    if (steadyTier && now < (this.calmUntil || 0)) {
+      this.best = steadyTier; // the shield you had when she started looking: not news
+      return undefined;
+    }
     if (steadyTier && steadyTier !== 'W' && (!this.best || TIERS.indexOf(steadyTier) > TIERS.indexOf(this.best))) {
       this.best = steadyTier;
       return this.event('tier', 'victory', this.t.tier[steadyTier]);
