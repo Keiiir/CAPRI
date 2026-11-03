@@ -300,6 +300,7 @@ export class Chat {
     this.panel.setActions([]); // a close button she offered before goes with a new message
     this.panel.chatTurn({ quote: text, face: 'aside' });
     this.capri.pulse();
+    this.reactions?.heard(text);
     this.onMessage?.();
     // what you asked for plainly happens right away (the music, the volume, an app you named): her
     // line about it comes under her answer (Claude Code, answering her chat, does things its own way)
@@ -350,6 +351,7 @@ export class Chat {
       this.panel.setFace('wide');
       // too busy or gone even after trying other models (main.js): said plainly, not the server's JSON
       const why = res.code === 'busy' ? this.t.swamped : res.code === 'gone' ? this.t.gone : `${this.t.failed} ${res.error}`;
+      this.reactions?.failed();
       this.panel.stream(why, { done: true });
       this.panel.setChatBusy(false);
       this.onAnswer?.(why, { spoken, id });
@@ -362,6 +364,7 @@ export class Chat {
     this.panel.setFace(mood(answer));
     this.panel.setChatBusy(false);
     this.onAnswer?.(answer, { spoken, id });
+    this.reactions?.answered(answer, text);
     this.userTurns++;
     if (!this.agent && this.userTurns % LEARN_EVERY === 0) this.learn();
     if (!this.agent) this.after(res.text, answer, asked, early, text);

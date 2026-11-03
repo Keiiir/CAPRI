@@ -334,11 +334,11 @@ export class Talk {
 
   // Something she has to tell you on her own (the match accepted, Leona banned…): in her chat if it's open, a panel of
   // hers if not, and out loud.
-  announce(text) {
+  announce(text, { quiet = false } = {}) {
     if (!text) return;
     if (this.chat.open) this.panel.stream(text, { done: true });
     else this.panel.say({ kind: 'info', face: 'smug', line: text, hold: 5000 });
-    this.capri.perform?.('hop');
+    if (!quiet) this.capri.perform?.('hop'); // quiet: her reaction was picked already (reactions.js)
     if (this.speakingTurn !== -1 || !this.playing) this.speakingTurn = -1;
     this.say(text);
   }
@@ -465,6 +465,7 @@ export class Talk {
       this.playNext();
     };
     src.start();
+    this.reactions?.talking(); // a little nod as each sentence starts
   }
 
   ensureOut() {

@@ -9,6 +9,7 @@ import { Mission } from './mission.js';
 import { Chat } from './chat.js';
 import { Talk } from './talk.js';
 import { eventLine } from './lol.js';
+import { Reactions } from './reactions.js';
 import { Setup } from './setup.js';
 import { Custom } from './custom.js';
 import { Bond, Jealousy } from './bond.js';
@@ -226,9 +227,16 @@ async function boot() {
   const chat = new Chat({ capri, panel, voice, host, brain });
   brain.onTalk = () => chat.start();
   // Talking to her out loud (talk.js): Ctrl+Alt+Space, her ears and voice on this PC
+  // her reactions (reactions.js): which of her animations she plays, from what you say and what happens
+  const reactions = new Reactions({ capri });
+  chat.reactions = reactions;
   const talk = new Talk({ chat, panel, capri, host, brain, voice });
+  talk.reactions = reactions;
   // League of Legends (lol.js): what she did in the client, said when it happens
-  host.onLolEvent((event) => talk.announce(eventLine(event, brain.lang)));
+  host.onLolEvent((event) => {
+    reactions.lol(event);
+    talk.announce(eventLine(event, brain.lang), { quiet: true });
+  });
   // Getting her chat going with buttons (setup.js): Ollama and a model, a key, or an address
   const setup = new Setup({ guide, panel, host, brain, capri, voice });
   guide.setup = setup;
