@@ -261,8 +261,6 @@ export class Chat {
         placeholder: t.placeholder,
         send: t.send,
         close: t.close,
-        noteTag: t.noteTag,
-        note: status.local ? t.note : t.noteCloud,
       },
       onSend: (text) => this.send(text),
       onLeave: () => this.close(),
