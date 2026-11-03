@@ -20,6 +20,7 @@ const WORDS = {
     openOn: 'Micro abierto. Te escucho todo el rato hasta que pulses Ctrl+Alt+M.',
     openOff: 'Micro cerrado.',
     busy: 'Te escucho cuando acabe de hablar…',
+    stillPreparing: 'Aún me estoy descargando la voz, dame un momento…',
     hearing: 'Procesando lo que has dicho…',
     nothing: 'No te he oído nada, choom. Prueba otra vez.',
     noMic: 'No puedo abrir tu micrófono:',
@@ -37,6 +38,7 @@ const WORDS = {
     openOn: 'Mic open. I’m listening until you press Ctrl+Alt+M.',
     openOff: 'Mic closed.',
     busy: 'I’ll listen once I’m done talking…',
+    stillPreparing: 'Still downloading my voice, give me a moment…',
     hearing: 'Working out what you said…',
     nothing: "Didn't catch a thing, choom. Try again.",
     noMic: "Can't open your mic:",
@@ -69,6 +71,12 @@ export class Talk {
     this.spokenUpTo = 0; // how much of the answer coming in has been queued already
     this.level = 0;
     host.onSpeechProgress((p) => this.progress(p));
+    // the MIC button in her chat: the mic left open, or closed (same as Ctrl+Alt+M)
+    this.micButton = panel.el.querySelector('.panel__mic');
+    this.micButton?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.toggleOpen();
+    });
     chat.onStream = (id, text) => this.onStream(id, text);
     chat.onAnswer = (answer, info) => this.onAnswer(answer, info);
     chat.onClosed = () => {
@@ -99,7 +107,8 @@ export class Talk {
       this.note(this.w.openOff);
       return;
     }
-    if (this.state === 'preparing' || this.state === 'hearing') return;
+    if (this.state === 'preparing') return this.note(this.w.stillPreparing);
+    if (this.state === 'hearing') return;
     this.hush();
     if (!(await this.ready())) return;
     await this.chat.start();
@@ -115,6 +124,8 @@ export class Talk {
   setOpen(on) {
     this.openMode = on;
     this.host.speechOpen?.(on);
+    this.micButton?.classList.toggle('is-on', on);
+    this.micButton?.setAttribute('aria-pressed', String(on));
   }
 
   // Ctrl+Alt+Space
@@ -130,7 +141,8 @@ export class Talk {
       return undefined;
     }
     if (this.state === 'listening') return this.finish();
-    if (this.state === 'preparing' || this.state === 'hearing') return undefined;
+    if (this.state === 'preparing') return this.note(this.w.stillPreparing);
+    if (this.state === 'hearing') return undefined;
     this.hush(); // she was talking: you cut in
     if (!(await this.ready())) return undefined;
     await this.chat.start();

@@ -872,3 +872,7 @@ html[data-motion='reduced'] .panel[data-kind='alert'] .panel__state {
 .panel.is-listening .panel__input::placeholder { color: var(--red); opacity: 1; }
 @keyframes listening { 50% { filter: drop-shadow(6px 6px 0 var(--violet)); } }
 @media (prefers-reduced-motion: reduce) { .panel.is-listening { animation: none; } }
+
+/* her mic left open (talk.js): the MIC button in her chat, lit while it's on */
+.panel__mic { min-width: 3.4em; }
+.panel__mic.is-on { background: var(--red); color: var(--paper); border-color: var(--red); }
