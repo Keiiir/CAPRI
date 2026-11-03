@@ -860,6 +860,24 @@ function registerIpc() {
   // the icons on your desktop (desktop.js), to sit on one
   ipcMain.handle('desktop:icons', () => (overlay ? desktop.icons(overlay.getBounds()) : []));
   // Apex (apex.js): she watches the corner of your screen, and stays out of screen captures meanwhile
+  // "Save my recordings (diagnostics)" on: the HUD corner she read when she reacted, in captures/apex (the last 30)
+  ipcMain.on('apex:snap', (_e, { kind, png, read }) => {
+    if (!config.load().voiceDebug || typeof png !== 'string' || !png.startsWith('data:image/png;base64,')) return;
+    try {
+      const dir = path.join(app.isPackaged ? app.getPath('userData') : ROOT, 'captures', 'apex');
+      fs.mkdirSync(dir, { recursive: true });
+      const stamp = `${new Date().toISOString().replace(/[:.]/g, '-')}-${String(kind).replace(/\W/g, '')}`;
+      fs.writeFileSync(path.join(dir, `${stamp}.png`), Buffer.from(png.slice(22), 'base64'));
+      fs.writeFileSync(path.join(dir, `${stamp}.txt`), `${JSON.stringify(read)}\n`);
+      const old = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort().slice(0, -30);
+      for (const f of old) {
+        fs.rmSync(path.join(dir, f), { force: true });
+        fs.rmSync(path.join(dir, f.replace(/\.png$/, '.txt')), { force: true });
+      }
+    } catch (err) {
+      console.warn('[capri] apex snap:', err.message);
+    }
+  });
   ipcMain.handle('apex:capture', (_e, on) => {
     overlay?.setContentProtection(Boolean(on));
     return true;

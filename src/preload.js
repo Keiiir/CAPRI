@@ -78,6 +78,7 @@ contextBridge.exposeInMainWorld('host', {
   lookup: (query, lang) => ipcRenderer.invoke('web:lookup', { query, lang }),
   desktopIcons: () => ipcRenderer.invoke('desktop:icons'),
   apexCapture: (on) => ipcRenderer.invoke('apex:capture', Boolean(on)),
+  apexSnap: (snap) => ipcRenderer.send('apex:snap', snap),
   lolCancel: () => ipcRenderer.send('lol:cancel'),
   onLolEvent: on('lol:event'),
   onSpeechProgress: on('speech:progress'),

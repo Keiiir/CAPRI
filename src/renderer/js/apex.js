@@ -8,8 +8,9 @@ import { pick } from './util.js';
 
 const EVERY_MS = 250;
 const SAY_GAP_MS = 3000;      // between two lines of hers during a fight
-const SAME_EVERY_MS = 8000;   // the same kind of line, at most this often
-const HIT_POINTS = 8;         // lost this much in under a second: you're being shot
+const SAME_EVERY_MS = 15000;  // the same kind of line, at most this often
+const HIT_POINTS = 10;        // lost this much (health and shield) between two steady readings: you're being shot
+const STEADY = 4;             // readings in a row that must agree (one second)
 const QUIET_MS = 60000;       // "me disparan": out of the way this long
 const LOST_AFTER = 12;        // frames without the bar (a menu, the map, dead): it's looked for again
 
@@ -36,6 +37,7 @@ const LINES = {
   },
 };
 const TIERS = ['W', 'B', 'P', 'G', 'R'];
+const median = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
 export class Apex {
   constructor({ capri, host, talk, reactions, brain }) {
@@ -53,7 +55,7 @@ export class Apex {
     this.lastSaid = 0;
     this.saidKind = {};     // kind -> when she last said one of those
     this.quietUntil = 0;
-    this.tier = null;
+    this.best = null;       // the best shield level seen this life (only a better one is news)
   }
 
   get t() {
@@ -118,6 +120,7 @@ export class Apex {
         this.bar = null; // looked for again (another resolution, the HUD moved)
         this.prev = null;
         this.recent = [];
+        this.best = null; // a new life: any shield is news again
       }
       return;
     }
@@ -149,34 +152,40 @@ export class Apex {
     return true;
   }
 
+  // A change only counts once it holds: the last few readings agree (a muzzle flash, a hit marker or the scene behind
+  // the HUD can throw one reading off). Then it's compared with the last state that held.
   react({ health, shield, tier }) {
     const now = Date.now();
-    const total = health + shield;
-    this.recent = this.recent.filter((r) => now - r.at < 1000).concat([{ total, at: now }]);
+    this.recent = this.recent.filter((r) => now - r.at < 1500).concat([{ health, shield, tier, at: now }]);
+    const last = this.recent.slice(-STEADY);
+    if (last.length < STEADY) return undefined;
+    const spread = (k) => Math.max(...last.map((r) => r[k])) - Math.min(...last.map((r) => r[k]));
+    if (spread('health') > 4 || spread('shield') > 6) return undefined; // still moving: wait for it to settle
+    const now2 = { health: median(last.map((r) => r.health)), shield: median(last.map((r) => r.shield)) };
     const prev = this.prev;
-    this.prev = { health, shield, at: now };
+    this.prev = { ...now2, at: now };
+    // the shield's level, once its colour has held a while (2 s) and only if it's better than any this life
+    const tiers = this.recent.filter((r) => now - r.at < 1500 && r.shield > 0).map((r) => r.tier);
+    const steadyTier = tiers.length >= STEADY && tiers.every((t) => t === tiers[0]) ? tiers[0] : null;
     if (!prev) {
-      this.tier = tier;
-      return;
+      this.best = steadyTier || this.best || null;
+      return undefined;
     }
-    const peak = Math.max(...this.recent.map((r) => r.total));
-    // low health first: it matters more than the shield going with it
-    if (prev.health > 30 && health <= 30 && health > 0) return this.event('low', 'alarm');
-    if (prev.shield > 0 && shield === 0 && health > 0) return this.event('cracked', 'shake');
-    if (peak - total >= HIT_POINTS && total < prev.health + prev.shield) {
-      this.recent = [{ total, at: now }];
-      return this.event('hit', 'flinch');
+    const lost = prev.health + prev.shield - (now2.health + now2.shield);
+    if (prev.health > 30 && now2.health <= 30 && now2.health > 0) return this.event('low', 'alarm');
+    if (prev.shield >= 20 && now2.shield === 0 && now2.health > 0) return this.event('cracked', 'shake');
+    if (lost >= HIT_POINTS) return this.event('hit', 'flinch');
+    if (prev.health < 60 && now2.health >= 98) return this.event('healed', 'hop');
+    if (steadyTier && steadyTier !== 'W' && (!this.best || TIERS.indexOf(steadyTier) > TIERS.indexOf(this.best))) {
+      this.best = steadyTier;
+      return this.event('tier', 'victory', this.t.tier[steadyTier]);
     }
-    if (prev.health < 60 && health === 100) return this.event('healed', 'hop');
-    if (tier && this.tier && TIERS.indexOf(tier) > TIERS.indexOf(this.tier) && shield > 0) {
-      this.tier = tier;
-      return this.event('tier', 'victory', this.t.tier[tier]);
-    }
-    if (tier && shield > 0) this.tier = tier;
+    if (steadyTier && !this.best) this.best = steadyTier;
     return undefined;
   }
 
   event(kind, act, line = null) {
+    if (this.host.apexSnap && this.canvas) this.host.apexSnap({ kind, png: this.canvas.toDataURL('image/png'), read: this.prev });
     if (this.quiet) return;
     this.reactions?.play(act, { force: true });
     this.say(line || pick(this.t[kind]), { kind });
@@ -185,7 +194,8 @@ export class Apex {
   say(line, { force = false, kind = 'other' } = {}) {
     if (!line) return;
     const now = Date.now();
-    if (!force && (now - this.lastSaid < SAY_GAP_MS || now - (this.saidKind[kind] || 0) < SAME_EVERY_MS)) return;
+    const urgent = kind === 'low' || kind === 'cracked'; // these don't wait for her last line, only for their own
+    if (!force && ((!urgent && now - this.lastSaid < SAY_GAP_MS) || now - (this.saidKind[kind] || 0) < SAME_EVERY_MS)) return;
     this.lastSaid = force ? 0 : now; // her hello doesn't hold back the first warning
     this.saidKind[kind] = now;
     this.talk.announce(line, { quiet: true });

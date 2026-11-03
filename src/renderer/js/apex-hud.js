@@ -73,28 +73,45 @@ export function readHud(img, { from = { x: 0, y: 0 }, screenH = img.height, bar:
   }
   if (white + red < bar.len * 0.6) return null; // not the bar any more (a menu, the map, a death screen)
   // shield: the lit segments in the row above the bar
+  // shield: five segments of 25 above the bar, each lit or not (counted per segment over three rows, so stray
+  // pixels of the scene showing through don't count), the last one maybe partly lit
   const sy = Math.round(local.y - bar.len * 0.0546);
-  let lit = 0;
-  const colours = [];
-  if (sy >= 0) {
-    for (let x = local.x0; x < local.x0 + bar.len; x++) {
-      const c = px(x, sy);
-      if (isShield(...c)) {
-        lit++;
-        colours.push(c);
+  const slot = bar.len / 5;
+  let shieldPoints = 0;
+  let lastColours = [];
+  for (let i = 0; i < 5; i++) {
+    const from = Math.round(local.x0 + i * slot + slot * 0.08);
+    const to = Math.round(local.x0 + (i + 1) * slot - slot * 0.12);
+    let on = 0;
+    let all = 0;
+    const colours = [];
+    for (const dy of [-1, 0, 1]) {
+      const y = sy + dy;
+      if (y < 0 || y >= height) continue;
+      for (let x = from; x < to; x++) {
+        all++;
+        const c = px(x, y);
+        if (isShield(...c)) {
+          on++;
+          colours.push(c);
+        }
       }
     }
+    const lit = all ? on / all : 0;
+    if (lit < 0.2) continue; // dark: empty (or not a shield at all)
+    shieldPoints += Math.min(1, (lit - 0.1) / 0.75) * 25;
+    lastColours = colours;
   }
-  // its level: the colour most of its last lit pixels have (a single edge pixel can be off)
+  // its level: the colour most of the last lit segment's pixels have
   const votes = {};
-  for (const c of colours.slice(-Math.max(8, Math.round(bar.len * 0.08)))) {
+  for (const c of lastColours) {
     const k = tierOf(...c);
     votes[k] = (votes[k] || 0) + 1;
   }
   const last = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0] || null;
   return {
     health: Math.round((white / bar.len) * 100),
-    shield: Math.round(Math.min(1, lit / bar.len) * 125),
+    shield: Math.round(shieldPoints),
     tier: last,
     bar,
   };
