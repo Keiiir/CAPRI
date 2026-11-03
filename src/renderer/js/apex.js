@@ -8,8 +8,8 @@ import { pick } from './util.js';
 
 const EVERY_MS = 250;
 const SAY_GAP_MS = 3000;      // between two lines of hers during a fight
-const SAME_EVERY_MS = 15000;  // the same kind of line, at most this often
-const HIT_POINTS = 5;         // health lost between two steady readings: you've been hurt
+const SAME_EVERY_MS = 10000;  // the same kind of line, at most this often
+const HIT_POINTS = 5;         // health or shield lost between two steady readings: you're taking damage
 const STEADY = 4;             // readings in a row that must agree (one second)
 const QUIET_MS = 60000;       // "me disparan": out of the way this long
 const LOST_AFTER = 12;        // frames without the bar (a menu, the map, dead): it's looked for again
@@ -17,7 +17,8 @@ const LOST_AFTER = 12;        // frames without the bar (a menu, the map, dead):
 const LINES = {
   es: {
     on: ['Modo Apex. Yo vigilo tu vida, tú dispara.', 'A ver qué tal se te da hoy. Te cubro la espalda.'],
-    hit: ['Te han hecho daño.', 'Te baja la vida, ojo.', 'Eso te ha dolido.', 'Te están quitando vida.'],
+    hit: ['Te están haciendo daño.', 'Te baja la vida, ojo.', 'Estás perdiendo vida.'],
+    shieldHit: ['Te baja el escudo.', 'Te están quitando escudo.', 'Ojo, pierdes escudo.'],
     cracked: ['¡Escudo roto!', 'Sin escudo, ojo.', 'Te han dejado sin escudo.'],
     low: ['¡Cúrate ya!', 'Estás a nada, métete a cubierto.', 'Vida baja, no te asomes.'],
     healed: ['Como nuevo.', 'Mucho mejor.', 'Vale, vuelves a estar entero.'],
@@ -27,7 +28,8 @@ const LINES = {
   },
   en: {
     on: ["Apex mode. I'll watch your health, you shoot.", "Let's see how you do today. I've got your back."],
-    hit: ['You took damage.', 'Your health is dropping, careful.', 'That one hurt.', "They're taking your health."],
+    hit: ["You're taking damage.", 'Your health is dropping, careful.', "You're losing health."],
+    shieldHit: ['Your shield is dropping.', "You're losing shield.", 'Careful, shield going down.'],
     cracked: ['Shield cracked!', 'No shield, careful.', 'They broke your shield.'],
     low: ['Heal up, now!', "You're one shot, get to cover.", "Low health, don't peek."],
     healed: ['Good as new.', 'Much better.', "Okay, you're back in one piece."],
@@ -172,9 +174,12 @@ export class Apex {
       this.best = steadyTier || this.best || null;
       return undefined;
     }
-    const lost = prev.health - now2.health; // only your health counts: losing shield alone isn't worth a word
+    // what really went down between two steady readings (whatever did it: a shot, the storm, a fall)
+    const lostHealth = prev.health - now2.health;
+    const lostShield = prev.shield - now2.shield;
     if (prev.health > 30 && now2.health <= 30 && now2.health > 0) return this.event('low', 'alarm');
-    if (lost >= HIT_POINTS) return this.event('hit', 'flinch');
+    if (lostHealth >= HIT_POINTS) return this.event('hit', 'flinch');
+    if (lostShield >= HIT_POINTS) return this.event('shieldHit', 'flinch', null, 'hit');
     if (prev.health < 60 && now2.health >= 98) return this.event('healed', 'hop');
     if (steadyTier && now < (this.calmUntil || 0)) {
       this.best = steadyTier; // the shield you had when she started looking: not news
@@ -188,11 +193,11 @@ export class Apex {
     return undefined;
   }
 
-  event(kind, act, line = null) {
+  event(kind, act, line = null, family = kind) {
     if (this.host.apexSnap && this.canvas) this.host.apexSnap({ kind, png: this.canvas.toDataURL('image/png'), read: this.prev });
     if (this.quiet) return;
     this.reactions?.play(act, { force: true });
-    this.say(line || pick(this.t[kind]), { kind });
+    this.say(line || pick(this.t[kind]), { kind: family }); // shield and health damage share one cooldown
   }
 
   say(line, { force = false, kind = 'other' } = {}) {
