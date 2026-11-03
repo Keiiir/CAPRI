@@ -1,5 +1,7 @@
 'use strict';
 
+// CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
+
 // League of Legends, through its client's local API (the LCU, the same one Porofessor or Blitz use): accepting the
 // match, banning and picking in champ select. Nothing touches the game itself. What you ask for ahead of time ("accept it,
 // then ban Leona and pick Lulu") is kept and done when its moment comes, and each thing is checked in the client before

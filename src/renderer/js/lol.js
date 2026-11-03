@@ -1,3 +1,4 @@
+// CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
 // League of Legends in her chat: what you ask for ("acepta la partida, banea a Leona y pickea a Lulu"), and her lines
 // about it. main/lol.js does the work in the client and only reports what really happened.
 

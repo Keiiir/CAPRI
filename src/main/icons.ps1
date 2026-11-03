@@ -1,3 +1,4 @@
+# CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
 # The icons on the desktop: their names and where their pictures are, in physical pixels, as one line of JSON.
 # The desktop's icon list (a list view in Explorer) is asked directly: how many icons, where each one is, and its name.
 # Its answers land in a small buffer lent inside Explorer, read back and freed. Nothing on the desktop is changed.

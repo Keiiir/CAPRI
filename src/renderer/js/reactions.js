@@ -1,3 +1,4 @@
+// CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
 // Her reactions: little scenes built from what she already has, her acts (acting.js), her effects (fx.js) and her
 // sounds (voice.js), played from what's going on. Nothing new is drawn here: it only picks and combines them, with a
 // cooldown so she doesn't fidget nonstop.

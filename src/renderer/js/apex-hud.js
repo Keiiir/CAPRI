@@ -1,3 +1,4 @@
+// CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
 // Apex Legends' HUD, read from a picture of the screen (only the bottom-left corner): your health bar and the shield
 // segments above it. The bar is found by itself (the longest white or red stripe down there), so it works at any
 // resolution or HUD scale; everything else is measured against the bar's length. No text or numbers are read.

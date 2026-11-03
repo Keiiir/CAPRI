@@ -1,3 +1,4 @@
+// CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
 // Apex Legends: while it's the game in front, she watches the bottom-left corner of your screen (your health bar and
 // shield, apex-hud.js), about four times a second, on this PC only, and reacts: shot, shield cracked, low health,
 // healed, a better shield. She sits on the shield cells' slot or on your banner, and "me disparan" sends her into her

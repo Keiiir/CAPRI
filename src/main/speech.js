@@ -1,5 +1,7 @@
 'use strict';
 
+// CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
+
 // Her ears and her voice, on your PC: no key, no account, nothing sent anywhere.
 // Ears: NVIDIA Canary 180M Flash for Spanish, English, French and German, told which one you speak so a short
 // "Hola, Capri" is never heard as French (CC-BY-4.0); Parakeet TDT 0.6B v3 for her other languages (CC-BY-4.0).

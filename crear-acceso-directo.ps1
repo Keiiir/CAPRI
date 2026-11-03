@@ -1,3 +1,4 @@
+# CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
 # Crea el acceso directo de CAPRI (escritorio y menú Inicio). Ejecútalo una vez, desde esta carpeta:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File crear-acceso-directo.ps1
 # CAPRI se abre desde esta misma carpeta, sin ventana de consola: cada cambio que se haga aquí está en la siguiente

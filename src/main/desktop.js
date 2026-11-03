@@ -1,5 +1,7 @@
 'use strict';
 
+// CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
+
 // The icons on your desktop (icons.ps1, Windows only), in the overlay's coordinates, so she can sit on one.
 // Read now and then, and never more often than every few seconds.
 

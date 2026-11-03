@@ -1,3 +1,4 @@
+// CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
 // Talking to her out loud: Ctrl+Alt+Space (or her menu) and you speak; she stops listening when you go
 // quiet (or press it again), hears you on your PC (speech.js), answers in her chat as usual, and says
 // it out loud, sentence by sentence as it comes in. Press it while she talks and she stops to listen.
