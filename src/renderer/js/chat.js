@@ -131,6 +131,9 @@ const NAME_ASK = /(?:appelle[- ]moi|call me|my name is|je m['’]appelle|ll[aá]
 // "souviens-toi que…", "remember that…", "recuerda que…", "lembra que…", "запомни, что…" (said first thing)
 const MEMO_ASK = /^\s*(?:capri,?\s+|stp,?\s+|please,?\s+)?(?:souviens[- ]toi(?: que| de)?|n['’]oublie pas(?: que| de)?|remember(?: that)?|recuerda(?: que)?|lembr[ae](?:-se)?(?: que| de)?|запомни,?(?: что)?)\s+(.{3,200})/iu;
 const MEMORIES_MAX = 30;
+// "siéntate en la papelera", "súbete al icono de Steam", "sit on the recycle bin"
+const SIT_ICON = /^(?:capri[,!:]?\s+)?(?:si[ée]ntate|s[uú]bete|ponte|t[uú]mbate|sit|get)\s+(?:en|a|al|encima de(?:l)?|sobre|on|onto)\s+(?:el\s+|la\s+|los\s+|the\s+)?(?:icono\s+(?:de(?:l)?\s+)?|icon\s+(?:of\s+)?)?(.{2,40}?)[.!?]*$/i;
+const keyOf = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const LEARN_EVERY = 6;   // your messages between her notes about you
 const LEARNED_MAX = 40;  // notes she keeps (the oldest go)
 // a question about the world, not about you or her: "¿quién es…?", "¿qué es…?", "¿cuándo sale…?"
@@ -307,6 +310,7 @@ export class Chat {
     const asked = this.agent ? null : this.asked(text);
     if (asked?.kind === 'look') return this.sendLook(text, id);
     if (asked?.kind === 'lol') return this.sendLol(asked, id, spoken);
+    if (asked?.kind === 'icon') return this.sendIcon(asked, id, spoken);
     const early = asked && asked.kind !== 'close' ? this.doNow(asked) : null;
     this.bond?.heard(text); // "sorry": she lets it go
     await Promise.race([this.appsReady, new Promise((r) => setTimeout(r, 1500))]);
@@ -402,6 +406,28 @@ export class Chat {
     this.host.setConfig({ learned });
   }
 
+  // "Siéntate en la papelera": she sits on that icon of your desktop, if she can see it (no window over it).
+  async sendIcon(asked, id, spoken) {
+    const es = this.brain.lang === 'es';
+    const icons = await this.host.desktopIcons?.().catch(() => []) || [];
+    this.capri.icons = icons;
+    const want = keyOf(asked.name);
+    const icon = icons.find((i) => keyOf(i.name) === want) || icons.find((i) => keyOf(i.name).includes(want) || (want.length > 3 && want.includes(keyOf(i.name))));
+    let line;
+    if (!icon) line = es ? `No veo ningún "${asked.name}" en tu escritorio.` : `I don't see any "${asked.name}" on your desktop.`;
+    else if (!this.capri.canSit(icon) || this.capri.covered(icon, icon.x + icon.w / 2)) line = es ? `Tienes algo encima de ${icon.name}, no llego.` : `Something's covering ${icon.name}, I can't get there.`;
+    else {
+      line = es ? `Me pido ${icon.name}. Mío.` : `${icon.name} is mine now.`;
+      this.capri.whenFree(() => this.capri.sitOn({ win: icon, dx: icon.w / 2 }));
+    }
+    if (this.turn !== id) return;
+    this.turn = 0;
+    this.remember({ role: 'assistant', content: line });
+    this.panel.stream(line, { done: true });
+    this.panel.setChatBusy(false);
+    this.onAnswer?.(line, { spoken, id });
+  }
+
   // League of Legends, asked for in her chat: done (or kept for when it's time) by main/lol.js, and her line about it is
   // hers, not the model's, so she never claims something the client didn't confirm.
   async sendLol(asked, id, spoken) {
@@ -485,6 +511,8 @@ export class Chat {
     const count = text.trim().split(/\s+/).length;
     const lol = lolAsked(text); // League of Legends: accept, ban, pick (lol.js)
     if (lol) return lol;
+    const icon = SIT_ICON.exec(text.trim())?.[1]?.trim(); // "siéntate en la papelera"
+    if (icon) return { kind: 'icon', name: icon };
     if (this.reminders) {
       const remind = parseReminder(text);
       if (remind) return { kind: 'remind', ...remind };

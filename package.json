@@ -54,7 +54,8 @@
     "asarUnpack": [
       "hooks/**",
       "src/main/windows.ps1",
-      "node_modules/sherpa-onnx-*/**"
+      "node_modules/sherpa-onnx-*/**",
+      "src/main/icons.ps1"
     ],
     "win": {
       "target": "nsis",

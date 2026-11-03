@@ -227,6 +227,10 @@ async function boot() {
   const chat = new Chat({ capri, panel, voice, host, brain });
   brain.onTalk = () => chat.start();
   // Talking to her out loud (talk.js): Ctrl+Alt+Space, her ears and voice on this PC
+  // the icons on your desktop (desktop.js): seats for her, like the windows' top edges, read every 20 s
+  const readIcons = () => host.desktopIcons?.().then((list) => { capri.icons = list || []; }).catch(() => {});
+  readIcons();
+  setInterval(readIcons, 20000);
   // her reactions (reactions.js): which of her animations she plays, from what you say and what happens
   const reactions = new Reactions({ capri });
   chat.reactions = reactions;

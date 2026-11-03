@@ -22,6 +22,7 @@ const launch = require('./launch');
 const files = require('./files');
 const speech = require('./speech');
 const lol = require('./lol');
+const desktop = require('./desktop');
 const { ASSISTANTS, assistant } = require('./assistants');
 const activeAssistant = () => assistant(config.load().assistant); // Claude Code or Codex
 const activeHooks = () => activeAssistant().hooks;
@@ -856,6 +857,8 @@ function registerIpc() {
   });
   const lineOfHers = () => (speechLang() === 'es' ? '¿Mejor así, choom? Esta es mi voz nueva.' : 'Better, choom? This is my new voice.');
   // League of Legends (lol.js): accept the match, ban and pick, through the client's local API
+  // the icons on your desktop (desktop.js), to sit on one
+  ipcMain.handle('desktop:icons', () => (overlay ? desktop.icons(overlay.getBounds()) : []));
   ipcMain.handle('lol:order', (_e, ask) => lol.order(ask || {}));
   ipcMain.on('lol:cancel', () => lol.cancel());
   ipcMain.handle('speech:hear', async (_e, samples) => {

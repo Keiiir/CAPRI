@@ -60,6 +60,7 @@ export class Capri {
     this.dormant = false; // asleep, down to her mask
     this.wander = true;
     this.possessWindows = true; // tray: "Possess my windows"
+    this.icons = [];        // the icons on the desktop (desktop.js), seats like the windows' top edges
     this.restOn = 'corner'; // where she rests when nothing's going on: her corner, or 'taskbar' (her menu)
     this.nextHome = 0;
     this.dragging = false;
@@ -340,7 +341,7 @@ export class Capri {
     this.windows = data;
     if (this.stance !== 'sit' || this.busy || this.dragging) return;
     const win = this.perchWin(this.perch.id);
-    const dx = win ? clamp(this.perch.dx, 50, win.w - 60) : 0;
+    const dx = win ? (win.icon ? win.w / 2 : clamp(this.perch.dx, 50, win.w - 60)) : 0;
     if (!win || !this.canSit(win) || this.covered(win, win.x + dx)) {
       this.fall(); // the ledge is gone (closed, minimized, maximized or covered)
       return;
@@ -359,6 +360,7 @@ export class Capri {
 
   canSit(win) {
     if (win.id === 'taskbar') return true;
+    if (win.icon) return win.y > SPRITE.hip * this.scale + 12; // an icon: room above it for her
     const roomAbove = SPRITE.hip * this.scale + 12;
     return !win.max && win.w > 260 && win.y > roomAbove && win.y < this.view.floor - 80;
   }
@@ -384,7 +386,9 @@ export class Capri {
 
   // What she's perched on, from its id: a window, or the taskbar.
   perchWin(id) {
-    return id === 'taskbar' ? this.ledge() : this.windows.wins.find((w) => w.id === id);
+    if (id === 'taskbar') return this.ledge();
+    if (String(id).startsWith('icon:')) return this.icons.find((i) => i.id === id);
+    return this.windows.wins.find((w) => w.id === id);
   }
 
   // Back to where she rests: her corner, or sitting on the taskbar below it.
@@ -406,6 +410,14 @@ export class Capri {
     }
     const front = options.find((o) => o.win.id === this.windows.fg);
     if (frontOnly) return front || null;
+    // now and then, an icon on the desktop that no window covers
+    if (Math.random() < 0.35) {
+      const free = this.icons.filter((i) => i.id !== except && this.canSit(i) && !this.covered(i, i.x + i.w / 2));
+      if (free.length) {
+        const icon = free[Math.floor(Math.random() * free.length)];
+        return { win: icon, dx: icon.w / 2 };
+      }
+    }
     return front || options[0] || null;
   }
 
@@ -1342,6 +1354,16 @@ export class Capri {
     }
     await this.arrive(to, { face, beam: false });
     await this.settle();
+  }
+
+  // A move you asked for: done as soon as she's free (busy with another act, it waits for it, up to 8 s).
+  async whenFree(move) {
+    for (let waited = 0; (this.busy || this.dormant) && waited < 8000; waited += 200) {
+      if (this.dormant) this.rouse();
+      await sleep(200);
+    }
+    this.pending = null;
+    return move();
   }
 
   sitOn({ win, dx }) {
