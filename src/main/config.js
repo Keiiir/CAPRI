@@ -48,6 +48,10 @@ const DEFAULTS = {
 };
 
 let cache = null;
+// what's private goes sealed with your Windows account (vault.js), never as plain text
+const SECRET = ['apiKeys', 'learned', 'reminders'];
+let sealedOnDisk = null; // the sealed part as it is on disk
+let locked = false;      // sealed on disk but not opened yet (before the app is up): saved back untouched
 
 function file() {
   return path.join(app.getPath('userData'), 'config.json');
@@ -55,23 +59,52 @@ function file() {
 
 function load(fresh = false) {
   if (cache && !fresh) return cache;
+  let raw = {};
   try {
-    cache = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(file(), 'utf8')) };
-  } catch {
-    cache = { ...DEFAULTS };
+    raw = JSON.parse(fs.readFileSync(file(), 'utf8'));
+  } catch {}
+  let secrets = {};
+  sealedOnDisk = raw.sealed || null;
+  locked = false;
+  delete raw.sealed;
+  if (sealedOnDisk) {
+    if (vault.ready()) {
+      try {
+        secrets = vault.open(sealedOnDisk);
+      } catch {
+        locked = true; // not openable here: kept as it is
+      }
+    } else {
+      locked = true;
+    }
   }
+  cache = { ...DEFAULTS, ...raw, ...secrets };
   return cache;
 }
 
 function save(patch) {
   cache = { ...load(), ...patch };
+  const out = { ...cache };
+  if (locked) {
+    for (const k of SECRET) delete out[k];
+    out.sealed = sealedOnDisk;
+  } else if (vault.ready()) {
+    const secrets = {};
+    for (const k of SECRET) {
+      secrets[k] = out[k];
+      delete out[k];
+    }
+    out.sealed = sealedOnDisk = vault.seal(secrets);
+  }
   try {
     fs.mkdirSync(path.dirname(file()), { recursive: true });
-    fs.writeFileSync(file(), JSON.stringify(cache, null, 2));
+    fs.writeFileSync(file(), JSON.stringify(out, null, 2));
   } catch (err) {
     console.error('[capri] could not save config:', err.message);
   }
   return cache;
 }
+
+const vault = require('./vault');
 
 module.exports = { load, save, file, DEFAULTS };

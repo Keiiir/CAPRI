@@ -23,6 +23,7 @@ const files = require('./files');
 const speech = require('./speech');
 const lol = require('./lol');
 const desktop = require('./desktop');
+const vault = require('./vault');
 const { ASSISTANTS, assistant } = require('./assistants');
 const activeAssistant = () => assistant(config.load().assistant); // Claude Code or Codex
 const activeHooks = () => activeAssistant().hooks;
@@ -30,9 +31,6 @@ const demoSteps = require('../../scripts/demo-sequence');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
-// Prueba en USB: solo si junto a CAPRI hay un archivo "portable.txt", todo lo suyo (ajustes, memoria, voz y modelos)
-// se guarda en la carpeta "datos" de al lado en vez de en tu usuario de Windows. Sin ese archivo, nada cambia.
-if (fs.existsSync(path.join(ROOT, 'portable.txt'))) app.setPath('userData', path.join(ROOT, 'datos'));
 const DEV = process.argv.includes('--dev');
 const PORT = Number(process.env.CAPRI_PORT) || 47823;
 const SOUND_EXT = /\.(mp3|wav|ogg|m4a)$/i;
@@ -61,17 +59,25 @@ const chats = new Map(); // id -> AbortController of an answer being streamed
 const userSoundsDir = () => path.join(app.getPath('userData'), 'sounds');
 
 // Her memory of your chats, across restarts: { history: [{ role, content }], claude: Claude Code's session }
-const memoryFile = () => path.join(app.getPath('userData'), 'memory.json');
+const memoryFile = () => path.join(app.getPath('userData'), 'memory.dat');
+const oldMemoryFile = () => path.join(app.getPath('userData'), 'memory.json'); // before it was sealed
 function readMemory() {
   try {
-    return JSON.parse(fs.readFileSync(memoryFile(), 'utf8'));
+    if (fs.existsSync(memoryFile())) return vault.open(fs.readFileSync(memoryFile(), 'utf8'));
+    return JSON.parse(fs.readFileSync(oldMemoryFile(), 'utf8'));
   } catch {
     return {};
   }
 }
 function saveMemory(patch) {
   try {
-    fs.writeFileSync(memoryFile(), JSON.stringify({ ...readMemory(), ...patch }));
+    const memory = { ...readMemory(), ...patch };
+    if (vault.ready()) {
+      fs.writeFileSync(memoryFile(), vault.seal(memory));
+      fs.rmSync(oldMemoryFile(), { force: true });
+    } else {
+      fs.writeFileSync(oldMemoryFile(), JSON.stringify(memory));
+    }
   } catch (err) {
     console.error('[capri] could not save her memory:', err.message);
   }
@@ -1181,6 +1187,22 @@ function main() {
   if (process.platform === 'win32') app.setAppUserModelId('capri.desktop');
 
   app.whenReady().then(() => {
+    // tied to this PC: a copy of her folder from another one doesn't start
+    if (vault.bind(ROOT) === 'other') {
+      dialog.showErrorBox('CAPRI', 'Esta copia de CAPRI pertenece a otro PC y no se puede usar aquí.\n\nCAPRI de Keir.');
+      app.exit(1);
+      return;
+    }
+    // her private things sealed (and the old plain files from before, sealed too)
+    config.load(true);
+    config.save({});
+    if (fs.existsSync(path.join(app.getPath('userData'), 'memory.json'))) saveMemory({});
+    // diagnostics off: no recordings of your voice or screen left lying around
+    if (!config.load().voiceDebug) {
+      for (const base of [ROOT, app.getPath('userData')]) {
+        for (const d of ['voz', 'apex']) fs.rmSync(path.join(base, 'captures', d), { recursive: true, force: true });
+      }
+    }
     if (!['codex', 'claude'].includes(config.load().assistant)) config.save({ assistant: activeAssistant().id });
     serveProtocol();
     registerIpc();
@@ -1196,7 +1218,8 @@ function main() {
           overlay?.webContents.send('windows:update', data);
         },
       });
-      createBridge({
+      // the door Claude Code's hooks knock on: closed unless she watches Claude Code
+      if (config.load().claude) createBridge({
         port: PORT,
         // her own Claude Code chat's hooks would cover its answer with theirs
         onEvent: (evt) => !llm.isChatSession(evt.session_id) && overlay?.webContents.send('claude:event', evt),
