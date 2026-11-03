@@ -9,7 +9,7 @@ const FRAME = 2048;               // samples per mic frame (128 ms)
 const QUIET_AFTER_MS = 1300;      // this long without your voice after you spoke: you're done
 const NOTHING_AFTER_MS = 8000;    // nothing said at all in this long: she gives up
 const LONGEST_MS = 30000;         // a single turn never runs longer
-const PREROLL = 4;                // frames kept from before you start talking, mic left open (~0.5 s)
+const PREROLL = 7;                // frames kept from before you start talking, mic left open (~0.9 s)
 const RESUME_AFTER_MS = 400;      // she's done talking: this long, then she listens again
 const SENTENCE = /[^.!?¡¿…\n]*[.!?…]+["'»)\]]*(?=\s|$)|[^\n]+\n/g;
 

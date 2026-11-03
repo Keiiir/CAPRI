@@ -218,6 +218,25 @@ function createOverlay() {
   }
 }
 
+// "Save my recordings" in her menu (off by default): what she heard and what she understood, on this PC only,
+// in captures/voz (the last 20), to find out why she misheard something
+function keepRecording(samples, text) {
+  try {
+    const dir = path.join(app.isPackaged ? app.getPath('userData') : ROOT, 'captures', 'voz');
+    fs.mkdirSync(dir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    require('sherpa-onnx-node').writeWave(path.join(dir, `${stamp}.wav`), { samples: Float32Array.from(samples), sampleRate: 16000 });
+    fs.writeFileSync(path.join(dir, `${stamp}.txt`), `${text}\n`, 'utf8');
+    const old = fs.readdirSync(dir).filter((f) => f.endsWith('.wav')).sort().slice(0, -20);
+    for (const f of old) {
+      fs.rmSync(path.join(dir, f), { force: true });
+      fs.rmSync(path.join(dir, f.replace(/\.wav$/, '.txt')), { force: true });
+    }
+  } catch (err) {
+    console.warn('[capri] could not keep the recording:', err.message);
+  }
+}
+
 function sendCommand(name, payload = {}) {
   overlay?.webContents.send('capri:command', { name, ...payload });
 }
@@ -343,6 +362,8 @@ function rebuildTray() {
         })),
         { type: 'separator' },
         { label: t.voiceDigital, type: 'checkbox', checked: Boolean(cfg.voiceDigital), click: (item) => updateConfig({ voiceDigital: item.checked }) },
+        { type: 'separator' },
+        { label: t.voiceDebug, type: 'checkbox', checked: Boolean(cfg.voiceDebug), click: (item) => updateConfig({ voiceDebug: item.checked }) },
       ],
     },
     { label: t.lookNow, click: () => sendCommand('look') },
@@ -818,7 +839,9 @@ function registerIpc() {
   });
   ipcMain.handle('speech:hear', async (_e, samples) => {
     try {
-      return { ok: true, text: await speech.hear(samples, speechLang()) };
+      const text = await speech.hear(samples, speechLang());
+      if (config.load().voiceDebug) keepRecording(samples, text);
+      return { ok: true, text };
     } catch (err) {
       return { ok: false, error: err.message };
     }

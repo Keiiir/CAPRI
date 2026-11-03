@@ -29,6 +29,7 @@ const DEFAULTS = {
   claude: false,     // she watches Claude Code (off, the default here: she's your companion, no word of it)
   voice: 'dora',     // her voice out loud (speech.js CHOICES)
   voiceDigital: false, // her voice with the construct effect
+  voiceDebug: false, // keep what she heard (captures/voz), to see why she misheard
   companion: false,  // set once she's been switched to companion mode (main.js), so a later choice of yours stands
   rest: 'corner',    // where she rests when nothing's going on: 'corner', or 'taskbar' (sitting on it)
   motion: 'auto',    // her animations: 'auto' (like Windows' animation effects), 'full' or 'reduced'
