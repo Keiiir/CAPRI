@@ -57,7 +57,13 @@ const CHOICES = {
   alpha: { label: 'Alpha', sid: 37 },
   heart: { label: 'Heart', sid: 3 },
   piper: { label: 'Piper' },
+  eleven: { label: 'ElevenLabs', cloud: true },
 };
+// ElevenLabs (her voice in the cloud): only the text of what she says is sent, never your mic.
+// eleven_flash_v2_5: their fast multilingual model. CAPRI_ELEVEN_URL points elsewhere for tests.
+const ELEVEN_URL = process.env.CAPRI_ELEVEN_URL || 'https://api.elevenlabs.io';
+const ELEVEN_MODEL = 'eleven_flash_v2_5';
+const ELEVEN_RATE = 24000;
 const DEFAULT_VOICE = 'dora';
 
 const VOICES = {
@@ -100,7 +106,11 @@ function engine() {
 
 const piperFor = (lang) => VOICES[lang] || VOICES.en;
 const choiceOf = (name) => (CHOICES[name] ? name : DEFAULT_VOICE);
-const voiceFor = (lang, name) => (choiceOf(name) === 'piper' ? piperFor(lang) : KOKORO);
+const voiceFor = (lang, name) => {
+  const choice = choiceOf(name);
+  if (CHOICES[choice].cloud) return null; // nothing to download for a voice in the cloud
+  return choice === 'piper' ? piperFor(lang) : KOKORO;
+};
 const earsFor = (lang) => (CANARY.langs.includes(lang) ? CANARY : PARAKEET);
 const complete = (folder) => Boolean(folder) && fs.existsSync(path.join(folder, 'tokens.txt'));
 function folderOf(model) {
@@ -121,7 +131,7 @@ function status(lang, name) {
     engineOk = false;
     engineError = err.message;
   }
-  const missing = [earsFor(lang), voice].filter((m) => !present(m));
+  const missing = [earsFor(lang), voice].filter((m) => m && !present(m));
   return {
     ok: engineOk && !missing.length,
     engine: engineOk,
@@ -135,7 +145,7 @@ function status(lang, name) {
 // Download what's missing for this language. onProgress({ id, got, total, step }) as it goes.
 function prepare(lang, name, onProgress = () => {}) {
   if (downloading) return downloading;
-  const missing = [earsFor(lang), voiceFor(lang, name)].filter((m) => !present(m));
+  const missing = [earsFor(lang), voiceFor(lang, name)].filter((m) => m && !present(m));
   downloading = (async () => {
     fs.mkdirSync(dir, { recursive: true });
     for (const model of missing) await fetchModel(model, onProgress);
@@ -257,7 +267,7 @@ function loadVoice(lang, name) {
 // Load both ahead of time, so the first thing you say isn't slow.
 async function warm(lang, name) {
   if (!status(lang, name).ok) return false;
-  await Promise.all([loadEars(lang), loadVoice(lang, name)]);
+  await Promise.all([loadEars(lang), voiceFor(lang, name) && loadVoice(lang, name)]);
   return true;
 }
 
@@ -275,16 +285,43 @@ const HEARD_AS = /^(?:capi|cabri|gapri|gabri|kapri|kabri|caprí|caprín|capri|ca
 const named = (text) => text.replace(/[\p{L}]+/gu, (word) => (HEARD_AS.test(word) ? 'Capri' : word));
 
 // One sentence of hers, out loud: float samples and their rate.
-async function say(text, lang, { voice: name, digital = false, speed = 1 } = {}) {
+async function say(text, lang, { voice: name, digital = false, speed = 1, eleven = null } = {}) {
   const spoken = speakable(text);
   if (!spoken) return null;
-  const tts = await loadVoice(lang, name);
   const choice = choiceOf(name);
+  if (CHOICES[choice].cloud) {
+    const samples = await elevenSay(spoken, lang, eleven || {});
+    return { samples: digital ? construct(samples, ELEVEN_RATE) : samples, sampleRate: ELEVEN_RATE };
+  }
+  const tts = await loadVoice(lang, name);
   const sid = choice === 'piper' ? piperFor(lang).sid : CHOICES[choice].sid;
   // enableExternalBuffer off: Electron's memory cage refuses buffers made outside V8
   const audio = await tts.generateAsync({ text: spoken, sid, speed, enableExternalBuffer: false });
   const samples = digital ? construct(audio.samples, audio.sampleRate) : audio.samples;
   return { samples, sampleRate: audio.sampleRate };
+}
+
+// A sentence in her ElevenLabs voice: raw 16-bit PCM at 24 kHz, turned into float samples.
+async function elevenSay(text, lang, { key, voiceId }) {
+  if (!key) throw new Error('falta la clave de ElevenLabs (menú: Su voz → Configurar ElevenLabs)');
+  if (!voiceId) throw new Error('falta el ID de la voz de ElevenLabs (menú: Su voz → Configurar ElevenLabs)');
+  const res = await fetcher(`${ELEVEN_URL}/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=pcm_${ELEVEN_RATE}`, {
+    method: 'POST',
+    headers: { 'xi-api-key': key, 'content-type': 'application/json', accept: 'audio/pcm' },
+    body: JSON.stringify({ text, model_id: ELEVEN_MODEL, ...(lang && { language_code: lang }) }),
+  });
+  if (!res.ok) {
+    let why = '';
+    try {
+      const body = await res.json();
+      why = body?.detail?.message || body?.detail?.status || JSON.stringify(body.detail || body).slice(0, 160);
+    } catch { /* not JSON */ }
+    throw new Error(`ElevenLabs dijo ${res.status}${why ? `: ${why}` : ''}`);
+  }
+  const bytes = Buffer.from(await res.arrayBuffer());
+  const samples = new Float32Array(Math.floor(bytes.length / 2));
+  for (let i = 0; i < samples.length; i++) samples[i] = bytes.readInt16LE(i * 2) / 32768;
+  return samples;
 }
 
 // Her "construct" sound: a second, higher voice under hers, a short slapback, a little bit-crush and a

@@ -708,6 +708,9 @@ async function boot() {
       case 'talkOpen': // Ctrl+Alt+M, or "Keep talking (mic open)" in her menu
         talk.toggleOpen();
         break;
+      case 'voiceCloud': // "Set up ElevenLabs" in her menu
+        talk.setupEleven(guide);
+        break;
       case 'report': // "Mission report" in her menu
         if (capri.stowed) {
           host.setConfig({ visible: true });

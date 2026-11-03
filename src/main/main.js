@@ -360,6 +360,7 @@ function rebuildTray() {
           checked: (cfg.voice || speech.DEFAULT_VOICE) === id,
           click: () => updateConfig({ voice: id }),
         })),
+        { label: t.voiceCloud, click: () => sendCommand('voiceCloud') },
         { type: 'separator' },
         { label: t.voiceDigital, type: 'checkbox', checked: Boolean(cfg.voiceDigital), click: (item) => updateConfig({ voiceDigital: item.checked }) },
         { type: 'separator' },
@@ -837,6 +838,21 @@ function registerIpc() {
     talkOpen = Boolean(on);
     rebuildTray();
   });
+  // "Set up ElevenLabs" in her menu: the key and the Voice ID, kept here, tried on a line of hers
+  ipcMain.handle('speech:eleven', async (_e, { key, voiceId }) => {
+    const cfg = config.load();
+    const keys = { ...(cfg.apiKeys || {}) };
+    if (key) keys.elevenlabs = String(key).trim();
+    const id = String(voiceId || cfg.elevenVoice || '').trim();
+    try {
+      const audio = await speech.say(lineOfHers(), speechLang(), { voice: 'eleven', digital: cfg.voiceDigital, eleven: { key: keys.elevenlabs, voiceId: id } });
+      updateConfig({ apiKeys: keys, elevenVoice: id, voice: 'eleven' });
+      return { ok: true, samples: audio.samples, sampleRate: audio.sampleRate };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
+  const lineOfHers = () => (speechLang() === 'es' ? '¿Mejor así, choom? Esta es mi voz nueva.' : 'Better, choom? This is my new voice.');
   ipcMain.handle('speech:hear', async (_e, samples) => {
     try {
       const text = await speech.hear(samples, speechLang());
@@ -849,7 +865,8 @@ function registerIpc() {
   ipcMain.handle('speech:say', async (_e, text) => {
     try {
       const cfg = config.load();
-      const audio = await speech.say(text, speechLang(), { voice: cfg.voice, digital: cfg.voiceDigital });
+      const eleven = { key: cfg.apiKeys?.elevenlabs || process.env.ELEVENLABS_API_KEY, voiceId: cfg.elevenVoice };
+      const audio = await speech.say(text, speechLang(), { voice: cfg.voice, digital: cfg.voiceDigital, eleven });
       return audio ? { ok: true, samples: audio.samples, sampleRate: audio.sampleRate } : { ok: true, samples: null };
     } catch (err) {
       return { ok: false, error: err.message };
@@ -1132,7 +1149,7 @@ function main() {
     globalShortcut.register('Control+Alt+C', () => toggleVisible());
     // talking to her out loud: press to talk, she stops listening when you stop (or press it again)
     if (!globalShortcut.register('Control+Alt+Space', () => sendCommand('talk'))) console.warn('[capri] Ctrl+Alt+Space is taken');
-    speech.init({ dir: path.join(app.getPath('userData'), 'speech'), fetch: (url) => net.fetch(url) });
+    speech.init({ dir: path.join(app.getPath('userData'), 'speech'), fetch: (url, options) => net.fetch(url, options) });
     setTimeout(() => speech.warm(resolveLang(config.load().lang), config.load().voice).catch(() => {}), 8000); // her ears ready before you speak
     // the mic left open: you and her talk on and on, no key per sentence
     if (!globalShortcut.register('Control+Alt+M', () => sendCommand('talkOpen'))) console.warn('[capri] Ctrl+Alt+M is taken');

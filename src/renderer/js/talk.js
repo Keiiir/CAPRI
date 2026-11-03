@@ -332,6 +332,38 @@ export class Talk {
 
   // ---------- her voice ----------
 
+  // "Set up ElevenLabs" in her menu: her key and Voice ID, pasted into her panel, then she tries it out loud
+  async setupEleven(guide) {
+    const es = this.brain.lang === 'es';
+    await guide.scene(async () => {
+      const key = await guide.askText({
+        face: 'look',
+        line: es ? 'Pega tu clave de ElevenLabs.' : 'Paste your ElevenLabs key.',
+        quote: es ? 'ElevenLabs → Developers → API Keys. Solo se envía lo que digo yo, nunca tu micro.' : 'ElevenLabs → Developers → API Keys. Only what I say is sent, never your mic.',
+        secret: true,
+        placeholder: 'sk_…',
+      });
+      if (!key?.text) return;
+      const id = await guide.askText({
+        face: 'look',
+        line: es ? 'Ahora el Voice ID de mi voz.' : 'Now the Voice ID of my voice.',
+        quote: es ? 'Voices → My Voices → ⋯ → Copy Voice ID.' : 'Voices → My Voices → ⋯ → Copy Voice ID.',
+        placeholder: 'Voice ID',
+      });
+      if (!id?.text) return;
+      const res = await this.host.speechEleven({ key: key.text, voiceId: id.text });
+      if (!res.ok) {
+        await guide.ask({ face: 'wide', line: es ? 'No ha funcionado.' : "That didn't work.", quote: res.error, actions: [{ id: 'ok', label: 'OK', primary: true }] });
+        return;
+      }
+      this.hush();
+      this.speakingTurn = -1;
+      this.queue.push({ turn: -1, audio: Promise.resolve(res) });
+      this.playNext();
+      await guide.ask({ face: 'grin', line: es ? 'Voz nueva puesta.' : 'New voice on.', quote: es ? 'Si no te gusta, cámbiala en Su voz.' : 'Not your thing? Change it under Her voice.', actions: [{ id: 'ok', label: 'OK', primary: true }] });
+    });
+  }
+
   // Her answer coming in: each sentence finished so far goes off to be said.
   onStream(id, text) {
     if (!this.chat.spokenTurn || id !== this.chat.turn) return;
