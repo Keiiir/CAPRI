@@ -11,6 +11,8 @@ const NOTHING_AFTER_MS = 8000;    // nothing said at all in this long: she gives
 const LONGEST_MS = 30000;         // a single turn never runs longer
 const PREROLL = 7;                // frames kept from before you start talking, mic left open (~0.9 s)
 const RESUME_AFTER_MS = 400;      // she's done talking: this long, then she listens again
+const WARM_MS = 20000;            // after you spoke, the mic stays ready this long, so the next press is instant
+const CUT_IN_FRAMES = 3;          // you talking over her this many frames in a row (~0.4 s) cuts her off
 const SENTENCE = /[^.!?¡¿…\n]*[.!?…]+["'»)\]]*(?=\s|$)|[^\n]+\n/g;
 
 const WORDS = {
@@ -53,8 +55,9 @@ const WORDS = {
 };
 
 export class Talk {
-  constructor({ chat, panel, capri, host, brain }) {
+  constructor({ chat, panel, capri, host, brain, voice }) {
     this.chat = chat;
+    this.voice = voice; // her sound cues (voice.js): a blip when she's ready to hear you
     this.panel = panel;
     this.capri = capri;
     this.host = host;
@@ -181,10 +184,15 @@ export class Talk {
 
   async listen() {
     const { w } = this;
+    clearTimeout(this.coolTimer);
+    if (this.mic) {
+      this.resume(); // still warm from a moment ago: listening right away
+      return;
+    }
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false },
       });
     } catch (err) {
       this.note(`${w.noMic} ${err.message}`);
@@ -213,16 +221,19 @@ export class Talk {
     this.spokeAt = 0;
     this.lastVoice = 0;
     this.state = 'listening';
+    this.loudRun = 0;
     this.panel.el.classList.add('is-listening');
     this.placeholder(this.openMode ? this.w.open : this.w.listening);
+    this.voice?.play('blip'); // ready: you can talk now
   }
 
   onFrame(input) {
-    if (this.state !== 'listening') return; // mic open while she talks: she doesn't hear herself
-    this.frames.push(Float32Array.from(input));
     let sum = 0;
     for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
     const rms = Math.sqrt(sum / input.length);
+    if (this.state === 'waiting') return this.cutIn(input, rms);
+    if (this.state !== 'listening') return undefined; // mic warm but nobody asked to listen
+    this.frames.push(Float32Array.from(input));
     this.level = Math.min(1, rms * 12);
     const now = performance.now();
     const loud = rms > Math.max(0.012, this.floor * 3);
@@ -233,6 +244,7 @@ export class Talk {
       this.floor = this.floor * 0.95 + rms * 0.05;
     }
     if (this.openMode && !this.spokeAt) {
+      this.lastFrameAt = now;
       // waiting for you to start: only the last moment before you do is kept
       if (this.frames.length > PREROLL) this.frames.shift();
       this.started = now;
@@ -242,9 +254,37 @@ export class Talk {
     if (this.spokeAt && now - this.lastVoice > QUIET_AFTER_MS) this.finish();
     else if (!this.spokeAt && elapsed > NOTHING_AFTER_MS) this.finish();
     else if (elapsed > LONGEST_MS) this.finish();
+    return undefined;
+  }
+
+  // Mic open, her turn: you start talking over her (loud, for a moment, louder than her own voice coming
+  // back through your speakers would be) and she stops to listen. With headphones she never hears herself.
+  cutIn(input, rms) {
+    this.recent = (this.recent || []).concat([Float32Array.from(input)]).slice(-CUT_IN_FRAMES - 2);
+    const her = this.capri.voiceLevel || 0; // how loud she is right now (0..1)
+    const loud = rms > Math.max(0.05, this.floor * 4, her * 0.12);
+    this.loudRun = loud ? (this.loudRun || 0) + 1 : 0;
+    if (this.loudRun < CUT_IN_FRAMES || !this.speaking) return undefined;
+    const heard = this.recent;
+    this.hush();
+    this.chat.stopTurn();
+    this.resume();
+    this.frames = heard; // what you'd already said, kept
+    this.spokeAt = performance.now();
+    this.lastVoice = this.spokeAt;
+    return undefined;
+  }
+
+  // the mic stays ready a little while, then closes (Windows' mic light goes off)
+  coolDown() {
+    clearTimeout(this.coolTimer);
+    this.coolTimer = setTimeout(() => {
+      if (!this.openMode && this.state !== 'listening') this.closeMic();
+    }, WARM_MS);
   }
 
   closeMic() {
+    clearTimeout(this.coolTimer);
     const mic = this.mic;
     this.mic = null;
     if (!mic) return;
@@ -260,7 +300,7 @@ export class Talk {
     const spoke = Boolean(this.spokeAt);
     const open = this.openMode;
     this.state = 'hearing';
-    if (!open) this.closeMic();
+    if (!open) this.coolDown();
     this.level = 0;
     this.panel.el.classList.remove('is-listening');
     const samples = join(this.frames);

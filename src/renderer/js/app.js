@@ -225,7 +225,7 @@ async function boot() {
   const chat = new Chat({ capri, panel, voice, host, brain });
   brain.onTalk = () => chat.start();
   // Talking to her out loud (talk.js): Ctrl+Alt+Space, her ears and voice on this PC
-  const talk = new Talk({ chat, panel, capri, host, brain });
+  const talk = new Talk({ chat, panel, capri, host, brain, voice });
   // Getting her chat going with buttons (setup.js): Ollama and a model, a key, or an address
   const setup = new Setup({ guide, panel, host, brain, capri, voice });
   guide.setup = setup;
