@@ -14,8 +14,9 @@ CAPRI es el proyecto de Keir: una compañera de escritorio que te oye, te habla 
 - Reacciones y animaciones nuevas, sentarse en los iconos del escritorio y su rincón.
 - Lanzador único con el icono de CAPRI.
 
-## Créditos obligatorios
+## Créditos a mochiiwuff
 
-- Base original: [capri-desktop](https://github.com/mochiiwuff/capri-desktop) de mochiiwuff, bajo la licencia PolyForm Noncommercial 1.0.0 (ver `LICENSE`). Ese aviso tiene que quedarse.
+- **mochiiwuff** hizo la base original, [capri-desktop](https://github.com/mochiiwuff/capri-desktop): la app de escritorio donde vive Capri, su dibujo en pantalla y sus animaciones originales.
+- **Todo el cerebro de CAPRI y todas las mecánicas nuevas son de Keir**: la conversación, la voz, el oído, la memoria, la personalidad y la interacción con el PC y los juegos.
+- Esa base se usa bajo la licencia PolyForm Noncommercial 1.0.0 (ver `LICENSE`), que exige mantener su aviso. Uso no comercial.
 - El arte del personaje en `assets/capri/` y `docs/` pertenece a sus respectivos titulares de derechos.
-- Uso no comercial, como exige la licencia.
