@@ -70,7 +70,7 @@ contextBridge.exposeInMainWorld('host', {
   focusOverlay: (on) => ipcRenderer.send('overlay:focus', Boolean(on)),
   speechStatus: () => ipcRenderer.invoke('speech:status'),
   speechPrepare: () => ipcRenderer.invoke('speech:prepare'),
-  speechHear: (samples) => ipcRenderer.invoke('speech:hear', samples),
+  speechHear: (samples, purpose) => ipcRenderer.invoke('speech:hear', samples, purpose),
   speechSay: (text) => ipcRenderer.invoke('speech:say', text),
   speechOpen: (on) => ipcRenderer.send('speech:open', Boolean(on)),
   speechEleven: (choice) => ipcRenderer.invoke('speech:eleven', choice),

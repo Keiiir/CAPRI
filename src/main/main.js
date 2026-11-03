@@ -363,6 +363,7 @@ function rebuildTray() {
     ...(cfg.claude ? [{ label: t.report, click: () => sendCommand('report') }] : []),
     { label: t.talk, click: () => sendCommand('chat') },
     { label: t.voiceTalk, accelerator: 'Ctrl+Alt+Space', click: () => sendCommand('talk') },
+    { label: t.earsCloud, type: 'checkbox', checked: Boolean(cfg.earsCloud), click: (item) => updateConfig({ earsCloud: item.checked }) },
     { label: t.voiceWake, type: 'checkbox', checked: Boolean(cfg.wakeWord), click: (item) => updateConfig({ wakeWord: item.checked }) },
     { label: t.voiceOpen, accelerator: 'Ctrl+Alt+M', type: 'checkbox', checked: Boolean(talkOpen), click: () => sendCommand('talkOpen') },
     {
@@ -895,9 +896,12 @@ function registerIpc() {
   });
   ipcMain.handle('lol:order', (_e, ask) => lol.order(ask || {}));
   ipcMain.on('lol:cancel', () => lol.cancel());
-  ipcMain.handle('speech:hear', async (_e, samples) => {
+  // purpose 'wake': only checking for her name, always heard on your PC (nothing leaves it while she waits)
+  ipcMain.handle('speech:hear', async (_e, samples, purpose) => {
     try {
-      const text = await speech.hear(samples, speechLang());
+      const cfg = config.load();
+      const key = cfg.earsCloud && purpose !== 'wake' ? cfg.apiKeys?.elevenlabs || process.env.ELEVENLABS_API_KEY : null;
+      const text = await speech.hear(samples, speechLang(), 16000, { eleven: key ? { key } : null });
       if (config.load().voiceDebug) keepRecording(samples, text);
       return { ok: true, text };
     } catch (err) {
@@ -1195,7 +1199,8 @@ function main() {
     }
     // her private things sealed (and the old plain files from before, sealed too)
     config.load(true);
-    config.save(config.load().wakeOnce ? {} : { wakeWord: true, wakeOnce: true }); // "Oye Capri" on, once: always listening for her name
+    config.save(config.load().wakeOnce ? {} : { wakeWord: true, wakeOnce: true });
+    if (!config.load().earsOnce) config.save({ earsOnce: true, earsCloud: Boolean(config.load().apiKeys?.elevenlabs) }); // her better ears, with your ElevenLabs key // "Oye Capri" on, once: always listening for her name
 
     if (fs.existsSync(path.join(app.getPath('userData'), 'memory.json'))) saveMemory({});
     // diagnostics off: no recordings of your voice or screen left lying around

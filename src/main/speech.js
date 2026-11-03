@@ -273,13 +273,66 @@ async function warm(lang, name) {
   return true;
 }
 
-// What you said: 16 kHz mono float samples in, text out.
-async function hear(samples, lang, sampleRate = 16000) {
+// What you said: 16 kHz mono float samples in, text out. With `eleven` ({ key }), heard by ElevenLabs (much better
+// with a low voice, a crack, a correction halfway), and on your PC if that fails.
+async function hear(samples, lang, sampleRate = 16000, { eleven = null } = {}) {
+  if (eleven?.key) {
+    try {
+      return named(await elevenHear(samples, lang, sampleRate, eleven.key));
+    } catch (err) {
+      console.warn('[capri] ElevenLabs ears failed, hearing locally:', err.message);
+      lastCloudError = err.message;
+    }
+  }
   const recognizer = await loadEars(lang);
   const stream = recognizer.createStream();
   stream.acceptWaveform({ samples: Float32Array.from(samples), sampleRate });
   const result = await recognizer.decodeAsync(stream);
   return named((result.text || '').trim());
+}
+
+let lastCloudError = '';
+const cloudError = () => lastCloudError;
+
+// float samples as a 16-bit mono WAV file
+function wav(samples, rate) {
+  const data = Buffer.alloc(samples.length * 2);
+  for (let i = 0; i < samples.length; i++) data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767), i * 2);
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVE', 8);
+  head.write('fmt ', 12); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22);
+  head.writeUInt32LE(rate, 24); head.writeUInt32LE(rate * 2, 28); head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34);
+  head.write('data', 36); head.writeUInt32LE(data.length, 40);
+  return Buffer.concat([head, data]);
+}
+
+// ElevenLabs' speech-to-text (Scribe): the recording sent, the text back
+async function elevenHear(samples, lang, rate, key) {
+  const boundary = `capri${Date.now().toString(16)}`;
+  const field = (name, value) => Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`);
+  const body = Buffer.concat([
+    field('model_id', 'scribe_v2'),
+    ...(lang ? [field('language_code', lang)] : []),
+    field('tag_audio_events', 'false'),
+    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="voz.wav"\r\nContent-Type: audio/wav\r\n\r\n`),
+    wav(samples, rate),
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ]);
+  const res = await fetcher(`${ELEVEN_URL}/v1/speech-to-text`, {
+    method: 'POST',
+    headers: { 'xi-api-key': key, 'content-type': `multipart/form-data; boundary=${boundary}` },
+    body,
+  });
+  if (!res.ok) {
+    let why = '';
+    try {
+      const b = await res.json();
+      why = b?.detail?.message || b?.detail?.status || JSON.stringify(b.detail || b).slice(0, 160);
+    } catch { /* not JSON */ }
+    throw new Error(`ElevenLabs dijo ${res.status}${why ? `: ${why}` : ''}`);
+  }
+  const out = await res.json();
+  return String(out.text || '').replace(/\s+/g, ' ').trim();
 }
 
 // her name, however it was heard ("Capi", "Cabri", "Gapri", "Caprín"…)
@@ -361,4 +414,4 @@ function speakable(text) {
     .trim();
 }
 
-module.exports = { init, status, prepare, warm, hear, say, speakable, named, construct, CHOICES, DEFAULT_VOICE, VOICES, KOKORO, CANARY, PARAKEET };
+module.exports = { init, status, prepare, warm, hear, cloudError, wav, say, speakable, named, construct, CHOICES, DEFAULT_VOICE, VOICES, KOKORO, CANARY, PARAKEET };

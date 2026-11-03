@@ -108,6 +108,11 @@ async function call(method, route, body) {
 // ---------- champions ----------
 
 const keyOf = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// how a name sounds in Spanish: "Poppy" and "Popi", "Vex" and "Bex", "Ziggs" and "Sigs", "Kayle" and "Caile"
+const soundOf = (s) => keyOf(s)
+  .replace(/ph/g, 'f').replace(/qu/g, 'k').replace(/c(?=[ei])/g, 's').replace(/c/g, 'k')
+  .replace(/v/g, 'b').replace(/z/g, 's').replace(/ll|y/g, 'i').replace(/h/g, '').replace(/w/g, 'u')
+  .replace(/x/g, 'ks').replace(/(.)\1+/g, '$1');
 
 function distance(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -135,6 +140,12 @@ async function champion(said) {
   if (!k) return null;
   const exact = list.find((c) => c.key === k || c.aliasKey === k);
   if (exact) return exact;
+  // by sound, and with a stray "a" glued in front ("Apopi": "a Poppy")
+  for (const said2 of [k, ...(k.startsWith('a') && k.length > 3 ? [k.slice(1)] : [])]) {
+    const snd = soundOf(said2);
+    const same = list.filter((c) => soundOf(c.name) === snd || soundOf(c.alias) === snd);
+    if (same.length === 1) return same[0];
+  }
   const start = list.filter((c) => c.key.startsWith(k) || k.startsWith(c.key));
   if (start.length === 1) return start[0];
   let best = null;
@@ -143,7 +154,18 @@ async function champion(said) {
     const dd = Math.min(distance(k, c.key), distance(k, c.aliasKey));
     if (dd < bestD) { best = c; bestD = dd; }
   }
-  return bestD <= Math.max(1, Math.floor(k.length / 4)) ? best : null;
+  if (bestD <= Math.max(1, Math.floor(k.length / 4))) return best;
+  // nearest by sound, the stray "a" in front tried too
+  best = null;
+  bestD = Infinity;
+  for (const said2 of [k, ...(k.startsWith('a') && k.length > 3 ? [k.slice(1)] : [])]) {
+    const snd = soundOf(said2);
+    for (const c of list) {
+      const dd = Math.min(distance(snd, soundOf(c.name)), distance(snd, soundOf(c.alias)));
+      if (dd < bestD) { best = c; bestD = dd; }
+    }
+  }
+  return bestD <= Math.max(1, Math.floor(soundOf(k).length / 4)) ? best : null;
 }
 
 // ---------- doing it ----------
@@ -305,4 +327,4 @@ async function champSelect(said) {
   return undefined;
 }
 
-module.exports = { init, order, cancel, champion, keyOf };
+module.exports = { soundOf, init, order, cancel, champion, keyOf };

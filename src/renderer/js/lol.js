@@ -12,8 +12,16 @@ const LEAGUE = /\b(?:lol|league|liga|partida|cola|champ|campe[oó]n|ranked|clasi
 const STOP = /\b(?:cancela|olv[ií]dalo|no (?:la )?aceptes|stop)\b.*\b(?:partida|lol|ban|pick|cola)\b/iu;
 const NOT_CHAMPS = new Set(['partida', 'la partida', 'cola', 'el juego', 'it', 'the game', 'match']);
 
+// "van ea", "ban ea", "vane a", "pic ea", "pi quea": the verb split in two by the ears, glued back
+const mend = (text) => String(text)
+  .replace(/\b([bv])an+e?\s+(?:e\s*)?a\b/giu, 'banea')
+  .replace(/\b([bv])ane\s+ar\b/giu, 'banear')
+  .replace(/\bpi(?:c|ck|k)?\s+(?:qu|k)?ea\b/giu, 'pickea')
+  .replace(/\bpi\s+(?:qu|k)ear\b/giu, 'pickear');
+
 // { kind: 'lol', accept, ban, pick } or { kind: 'lol', cancel } or null
-export function lolAsked(text) {
+export function lolAsked(raw) {
+  const text = mend(raw);
   if (STOP.test(text)) return { kind: 'lol', cancel: true };
   const ban = BAN.exec(text)?.[1]?.trim();
   const pick = PICK.exec(text)?.[1]?.trim();
