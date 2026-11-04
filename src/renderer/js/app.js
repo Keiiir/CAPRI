@@ -10,6 +10,7 @@ import { Chat } from './chat.js';
 import { Talk } from './talk.js';
 import { eventLine } from './lol.js';
 import { Reactions } from './reactions.js';
+import { CapriMenu } from './capri-menu.js';
 import { Apex } from './apex.js';
 import { Setup } from './setup.js';
 import { Custom } from './custom.js';
@@ -101,6 +102,10 @@ async function boot() {
   const mission = new Mission();
   const brain = new Brain({ capri, panel, voice, host, mission, lang: config.lang, assistant: config.assistant });
 
+  // her own right-click menu: while it's open, her window takes every click (one outside closes it)
+  const capriMenu = new CapriMenu({ host, lang: () => brain.lang });
+  capriMenu.onChange = () => refreshHit();
+
   // Click-through everywhere except on her body, the panel and her biochip.
   let interactive = false;
   let mouse = null;
@@ -111,7 +116,7 @@ async function boot() {
   };
   const onChip = () => Boolean(chip.visible && mouse && chip.contains(mouse.x, mouse.y, 0));
   const refreshHit = () => {
-    if (capri.dragging) return setInteractive(true);
+    if (capri.dragging || capriMenu.open) return setInteractive(true);
     if (!mouse) return setInteractive(false);
     const r = panel.rect();
     const onPanel = r && mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
@@ -180,7 +185,7 @@ async function boot() {
   }, WATCH_MS);
   window.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    if (chip.visible && chip.contains(e.clientX, e.clientY, 0)) host.openMenu();
+    if (chip.visible && chip.contains(e.clientX, e.clientY, 0)) capriMenu.show(e.clientX, e.clientY);
   });
   window.addEventListener('click', (e) => {
     if (chip.visible && chip.contains(e.clientX, e.clientY, 0)) comeOut();
@@ -219,7 +224,7 @@ async function boot() {
   };
   panel.onChar = (kind) => voice.play('blip', { mood: kind });
   panel.onTalk = (talking) => talking && capri.perform('talk');
-  capri.onMenu = () => host.openMenu();
+  capri.onMenu = (x, y) => capriMenu.show(x ?? capri.head().x, y ?? capri.head().y);
 
   // Her guide (guide.js): her welcome on first launch, and "How does it work?" in her menu,
   // where she takes you to things and points at them.

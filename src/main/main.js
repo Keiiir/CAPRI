@@ -761,6 +761,32 @@ function registerIpc() {
   ipcMain.handle('demo:window', (_e, open) => demoWindow(open));
   // right-clicking her: the same menu as the tray icon (which Windows often hides behind the ^ by the clock)
   ipcMain.on('menu:open', () => trayMenu?.popup({ window: overlay }));
+  // her own right-click menu (capri-menu.js): the tray menu's options, to draw them her way, and a click on one
+  const menuTree = (menu, at = []) => menu.items
+    .map((item, i) => ({ item, id: [...at, i] }))
+    .filter(({ item }) => item.visible !== false)
+    .map(({ item, id }) => ({
+      id: id.join('.'),
+      type: item.type,
+      label: item.label,
+      checked: item.checked,
+      enabled: item.enabled,
+      accelerator: typeof item.accelerator === 'string' ? item.accelerator : undefined,
+      submenu: item.submenu ? menuTree(item.submenu, id) : undefined,
+    }));
+  ipcMain.handle('menu:items', () => (trayMenu ? menuTree(trayMenu) : []));
+  ipcMain.handle('menu:click', (_e, id) => {
+    let menu = trayMenu;
+    let item = null;
+    for (const i of String(id).split('.').map(Number)) {
+      item = menu?.items[i];
+      menu = item?.submenu;
+    }
+    if (!item || item.enabled === false || item.submenu) return false;
+    item.click({}, overlay, overlay?.webContents);
+    return true;
+  });
+  ipcMain.on('capri:hide', () => toggleVisible(false));
   // her welcome panel's buttons
   ipcMain.handle('hooks:install', () => runHooks('install', { quiet: true }));
   ipcMain.handle('claude:found', () => fs.existsSync(path.dirname(activeHooks().status().file))); // Claude Code keeps its settings there
