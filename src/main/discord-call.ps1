@@ -1,0 +1,77 @@
+﻿# CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
+# Your Discord call, read from Discord's window (its accessibility tree, so Discord has to be started with
+# --force-renderer-accessibility, which discord-setup.ps1 arranges): the call you're in, who's in it, and you.
+# Every few seconds, one line of JSON on stdout:
+#   { "ok": true, "me": "Keir", "call": "General / Night City", "channel": "General", "people": ["NeonRat", ...] }
+#   { "ok": false, "why": "closed" | "blind" }   (no Discord window, or Discord not showing its insides)
+# Your messages are never read: only the names of the elements listed below.
+param([int]$EveryMs = 3000, [switch]$Once)
+$ErrorActionPreference = 'Continue'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$AE = [System.Windows.Automation.AutomationElement]
+$walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+$all = [System.Windows.Automation.Condition]::TrueCondition
+$DESC = [System.Windows.Automation.TreeScope]::Descendants
+# what follows a voice channel's name in Discord, in Spanish and English
+$VOICE = '\s*\((?:canal de voz|voice channel)\)'
+$MORE = '^(?:y|and)\s+\d+'
+# Discord's own labels next to people, never a name
+$UI = '^(?:Abrir chat|Open chat|Silenciad|Ensordecid|Muted|Deafened|En directo|Live|Compartiendo|\d+ (?:minutos?|segundos?|horas?|minutes?|seconds?|hours?))'
+
+function Clean($s) { (($s -replace '\s+', ' ').Trim()) }
+
+function Read-Call {
+  $proc = Get-Process -Name Discord -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+  if (-not $proc) { return @{ ok = $false; why = 'closed' } }
+  try { $win = $AE::FromHandle($proc.MainWindowHandle) } catch { return @{ ok = $false; why = 'closed' } }
+  $els = $win.FindAll($DESC, $all)
+  if ($els.Count -lt 50) { return @{ ok = $false; why = 'blind' } }
+  $me = $null; $call = $null; $voiceLinks = @()
+  for ($i = 0; $i -lt $els.Count; $i++) {
+    $name = Clean $els[$i].Current.Name
+    if (-not $name) { continue }
+    if ($name -match '^(?:Gestionar perfil y estado|Manage profile and status)') {
+      # your name: the first text after that button
+      $next = $walker.GetNextSibling($els[$i])
+      while ($next -and -not $me) { $t = Clean $next.Current.Name; if ($t) { $me = $t }; $next = $walker.GetNextSibling($next) }
+    } elseif ($name -match '^(?:Detalles de voz|Voice details|Voice Connected|Voz conectada)') {
+      $next = $walker.GetNextSibling($els[$i])
+      if ($next) { $t = Clean $next.Current.Name; if ($t -match ' / ') { $call = $t } }
+    } elseif ($name -match $VOICE) {
+      $voiceLinks += $els[$i]
+    }
+  }
+  if (-not $call) { return @{ ok = $true; me = $me; call = $null; channel = $null; people = @() } }
+  $channel = ($call -split ' / ')[0]
+  $people = New-Object System.Collections.Generic.List[string]
+  foreach ($link in $voiceLinks) {
+    $name = Clean $link.Current.Name
+    if (-not $name.StartsWith($channel)) { continue }
+    # "General (canal de voz), NeonRat, Glitchy22, Keir, y 1 más"
+    $rest = ($name -replace "^.*?$VOICE,?\s*", '')
+    $cut = $false
+    foreach ($p in ($rest -split ',\s*')) { $p = Clean $p; if ($p -match $MORE) { $cut = $true } elseif ($p -and -not $people.Contains($p)) { $people.Add($p) } }
+    # the line above cut short ("y 1 más"): the people listed under it, for the rest
+    if (-not $cut) { continue }
+    $group = $walker.GetNextSibling($link)
+    if (-not $group) { $group = $walker.GetParent($link) }
+    if ($group) {
+      foreach ($el in $group.FindAll($DESC, $all)) {
+        $ct = $el.Current.ControlType.ProgrammaticName
+        $n = Clean $el.Current.Name
+        if (-not $n -or $n -match $VOICE -or $n.Length -gt 40) { continue }
+        if ($ct -match 'ListItem|TreeItem|Button|Hyperlink' -and $n -notmatch $UI -and -not $people.Contains($n)) { $people.Add($n) }
+      }
+    }
+  }
+  return @{ ok = $true; me = $me; call = $call; channel = $channel; people = @($people) }
+}
+
+while ($true) {
+  try { $r = Read-Call } catch { $r = @{ ok = $false; why = 'error'; error = "$_" } }
+  [Console]::Out.WriteLine(($r | ConvertTo-Json -Compress -Depth 4))
+  [Console]::Out.Flush()
+  if ($Once) { break }
+  Start-Sleep -Milliseconds $EveryMs
+}
