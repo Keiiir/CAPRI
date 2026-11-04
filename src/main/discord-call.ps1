@@ -16,6 +16,8 @@ $DESC = [System.Windows.Automation.TreeScope]::Descendants
 # what follows a voice channel's name in Discord, in Spanish and English
 $VOICE = '\s*\((?:canal de voz|voice channel)\)'
 $MORE = '^(?:y|and)\s+\d+'
+# what Discord says about the call itself, after the names
+$INFO = '^(?:Duraci[oó]n|Call duration|Duration|Actividad|Activit|\d+ (?:segundos?|minutos?|horas?|seconds?|minutes?|hours?)\b)'
 # Discord's own labels next to people, never a name
 $UI = '^(?:Abrir chat|Open chat|Silenciad|Ensordecid|Muted|Deafened|En directo|Live|Compartiendo|\d+ (?:minutos?|segundos?|horas?|minutes?|seconds?|hours?))'
 
@@ -51,7 +53,11 @@ function Read-Call {
     # "General (canal de voz), NeonRat, Glitchy22, Keir, y 1 más"
     $rest = ($name -replace "^.*?$VOICE,?\s*", '')
     $cut = $false
-    foreach ($p in ($rest -split ',\s*')) { $p = Clean $p; if ($p -match $MORE) { $cut = $true } elseif ($p -and -not $people.Contains($p)) { $people.Add($p) } }
+    foreach ($p in ($rest -split ',\s*')) {
+      $p = Clean $p
+      if ($p -match $INFO) { break } # the call's duration, its activities…: no more names after this
+      if ($p -match $MORE) { $cut = $true } elseif ($p -and -not $people.Contains($p)) { $people.Add($p) }
+    }
     # the line above cut short ("y 1 más"): the people listed under it, for the rest
     if (-not $cut) { continue }
     $group = $walker.GetNextSibling($link)
@@ -60,7 +66,7 @@ function Read-Call {
       foreach ($el in $group.FindAll($DESC, $all)) {
         $ct = $el.Current.ControlType.ProgrammaticName
         $n = Clean $el.Current.Name
-        if (-not $n -or $n -match $VOICE -or $n.Length -gt 40) { continue }
+        if (-not $n -or $n -match $VOICE -or $n -match $INFO -or $n.Length -gt 40) { continue }
         if ($ct -match 'ListItem|TreeItem|Button|Hyperlink' -and $n -notmatch $UI -and -not $people.Contains($n)) { $people.Add($n) }
       }
     }
