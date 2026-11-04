@@ -252,6 +252,7 @@ async function boot() {
   chat.callInfo = () => discordCall.context();
   host.onDiscord?.((state) => discordCall.update(state));
   if (config.discordCall) setTimeout(() => discordCall.setOn(true), 3000);
+  talk.setVolume(config.voiceVolume ?? 1, config.callVolume ?? 0.6);
   if (config.wakeWord) setTimeout(() => talk.setWake(true), 4000); // "Oye Capri" was on: listening for her name
   // League of Legends (lol.js): what she did in the client, said when it happens
   host.onLolEvent((event) => {
@@ -633,6 +634,7 @@ async function boot() {
   host.onConfig((cfg) => {
     if (Boolean(cfg.wakeWord) !== Boolean(talk.wakeOn)) talk.setWake(cfg.wakeWord); // "Oye Capri" turned on or off
     if (Boolean(cfg.discordCall) !== discordCall.on) discordCall.setOn(cfg.discordCall); // Capri in your Discord calls
+    talk.setVolume(cfg.voiceVolume ?? 1, cfg.callVolume ?? 0.6); // her volume, for you and in the call
     voice.configure(cfg);
     jealousy.enabled = cfg.jealous !== false;
     followOn = cfg.follow !== false;

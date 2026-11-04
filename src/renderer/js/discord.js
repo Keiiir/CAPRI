@@ -20,6 +20,8 @@ const BYE = [
   (n) => `Adiós, ${n}.`,
 ];
 
+// a name as she says it out loud ("Keir" → "Keir")
+const spoken = (name) => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const list = (names) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`);
 
 export class DiscordCall {
@@ -33,6 +35,7 @@ export class DiscordCall {
     this.lastGreet = 0;
     this.waiting = [];  // people to greet once the gap since the last greeting is over
     this.blindSaid = false;
+    this.meMuted = null;
     setInterval(() => this.flush(), 1000);
   }
 
@@ -65,6 +68,13 @@ export class DiscordCall {
     this.blindSaid = false;
     this.me = state.me || this.me;
     const people = (state.people || []).filter((n) => n && n !== this.me);
+    // you muted or unmuted yourself: said as that, never as someone arriving
+    const meMuted = Boolean(state.meMuted);
+    if (state.call && this.call === state.call && this.meMuted !== null && meMuted !== this.meMuted) {
+      this.say(meMuted ? `${spoken(this.me) || 'Tú'}, silenciado.` : `${spoken(this.me) || 'Tú'}, ya se te oye.`);
+    }
+    this.meMuted = state.call ? meMuted : null;
+    this.dm = Boolean(state.dm);
     if (!state.call) {
       this.call = null;
       this.people = [];
@@ -76,7 +86,8 @@ export class DiscordCall {
       this.call = state.call;
       this.people = people;
       this.waiting = [];
-      if (people.length) this.say(pick(HELLO_ALL)(list(people)));
+      if (people.length === 1) this.say(pick(HELLO_ONE)(spoken(people[0])));
+      else if (people.length) this.say(pick(HELLO_ALL)(list(people.map(spoken))));
       return;
     }
     const came = people.filter((n) => !this.people.includes(n));
@@ -84,14 +95,14 @@ export class DiscordCall {
     this.people = people;
     this.waiting.push(...came.filter((n) => !this.waiting.includes(n)));
     this.waiting = this.waiting.filter((n) => people.includes(n));
-    if (went.length === 1 && !came.length && Math.random() < 0.4) this.say(pick(BYE)(went[0]));
+    if (went.length === 1 && !came.length && Math.random() < 0.4) this.say(pick(BYE)(spoken(went[0])));
   }
 
   flush() {
     if (!this.waiting.length || performance.now() - this.lastGreet < GREET_GAP_MS) return;
     if (this.talk.speaking) return;
     const names = this.waiting.splice(0);
-    this.say(names.length === 1 ? pick(HELLO_ONE)(names[0]) : pick(HELLO_ALL)(list(names)));
+    this.say(names.length === 1 ? pick(HELLO_ONE)(spoken(names[0])) : pick(HELLO_ALL)(list(names.map(spoken))));
   }
 
   say(text) {

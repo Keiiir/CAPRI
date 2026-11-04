@@ -373,6 +373,16 @@ function rebuildTray() {
     ...(cfg.claude ? [{ label: t.report, click: () => sendCommand('report') }] : []),
     { label: t.talk, click: () => sendCommand('chat') },
     { label: t.voiceTalk, accelerator: 'Ctrl+Alt+Space', click: () => sendCommand('talk') },
+    {
+      label: t.volume,
+      submenu: [
+        { label: t.volumeMine, enabled: false },
+        ...[1, 0.75, 0.5, 0.3, 0.15].map((v) => ({ label: `${Math.round(v * 100)} %`, type: 'radio', checked: Math.abs((cfg.voiceVolume ?? 1) - v) < 0.01, click: () => updateConfig({ voiceVolume: v }) })),
+        { type: 'separator' },
+        { label: t.volumeCall, enabled: false },
+        ...[1, 0.75, 0.6, 0.4, 0.25, 0.1].map((v) => ({ label: `${Math.round(v * 100)} %`, type: 'radio', checked: Math.abs((cfg.callVolume ?? 0.6) - v) < 0.01, click: () => updateConfig({ callVolume: v }) })),
+      ],
+    },
     { label: t.discordCall, type: 'checkbox', checked: Boolean(cfg.discordCall), click: (item) => setDiscordCall(item.checked) },
     { label: t.earsCloud, type: 'checkbox', checked: Boolean(cfg.earsCloud), click: (item) => updateConfig({ earsCloud: item.checked }) },
     { label: t.voiceWake, type: 'checkbox', checked: Boolean(cfg.wakeWord), click: (item) => updateConfig({ wakeWord: item.checked }) },

@@ -17,11 +17,15 @@ $DESC = [System.Windows.Automation.TreeScope]::Descendants
 $VOICE = '\s*\((?:canal de voz|voice channel)\)'
 $MORE = '^(?:y|and)\s+\d+'
 # what Discord says about the call itself, after the names
+# someone's mic or sound off, next to their name ("Keir, silenciado", "te has silenciado")
+$STATE = '(?i)silenciad|ensordecid|\bmuted\b|\bdeafened\b'
 $INFO = '^(?:Duraci[oó]n|Call duration|Duration|Actividad|Activit|\d+ (?:segundos?|minutos?|horas?|seconds?|minutes?|hours?)\b)'
 # Discord's own labels next to people, never a name
 $UI = '^(?:Abrir chat|Open chat|Silenciad|Ensordecid|Muted|Deafened|En directo|Live|Compartiendo|\d+ (?:minutos?|segundos?|horas?|minutes?|seconds?|hours?))'
 
 function Clean($s) { (($s -replace '\s+', ' ').Trim()) }
+# "Keir te has silenciado" → "Keir"; "silenciado" alone → ''
+function Who($s) { Clean ($s -replace '(?i)\s*[\(\-,:]?\s*(?:te has|se ha|has|est[aá]|is|you are|you)?\s*(?:silenciad|ensordecid|muted|deafened).*$', '') }
 
 function Read-Call {
   $proc = Get-Process -Name Discord -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
@@ -29,7 +33,7 @@ function Read-Call {
   try { $win = $AE::FromHandle($proc.MainWindowHandle) } catch { return @{ ok = $false; why = 'closed' } }
   $els = $win.FindAll($DESC, $all)
   if ($els.Count -lt 50) { return @{ ok = $false; why = 'blind' } }
-  $me = $null; $call = $null; $voiceLinks = @()
+  $me = $null; $call = $null; $voiceLinks = @(); $meMuted = $false
   for ($i = 0; $i -lt $els.Count; $i++) {
     $name = Clean $els[$i].Current.Name
     if (-not $name) { continue }
@@ -39,14 +43,29 @@ function Read-Call {
       while ($next -and -not $me) { $t = Clean $next.Current.Name; if ($t) { $me = $t }; $next = $walker.GetNextSibling($next) }
     } elseif ($name -match '^(?:Detalles de voz|Voice details|Voice Connected|Voz conectada)') {
       $next = $walker.GetNextSibling($els[$i])
-      if ($next) { $t = Clean $next.Current.Name; if ($t -match ' / ') { $call = $t } }
+      if ($next) { $t = Clean $next.Current.Name; if ($t) { $call = $t } }
+    } elseif ($name -match '^(?:Dejar de silenciar|Activar (?:el )?micr|Unmute)') {
+      $meMuted = $true
     } elseif ($name -match $VOICE) {
       $voiceLinks += $els[$i]
     }
   }
-  if (-not $call) { return @{ ok = $true; me = $me; call = $null; channel = $null; people = @() } }
+  if (-not $call) { return @{ ok = $true; me = $me; call = $null; channel = $null; people = @(); muted = @(); meMuted = $meMuted } }
+  # a call with one person (or a group chat): "@kiwi" or the group's name, no " / server"
+  if ($call -notmatch ' / ') {
+    $other = Clean ($call -replace '^@', '')
+    return @{ ok = $true; me = $me; call = $call; channel = $null; dm = $true; people = @($other); muted = @(); meMuted = $meMuted }
+  }
   $channel = ($call -split ' / ')[0]
   $people = New-Object System.Collections.Generic.List[string]
+  $quiet = New-Object System.Collections.Generic.List[string]
+  function Add-One($p) {
+    if ($p -match $STATE) {
+      $w = Who $p
+      if (-not $w -and $people.Count) { $w = $people[$people.Count - 1] }
+      if ($w) { if (-not $people.Contains($w)) { $people.Add($w) }; if (-not $quiet.Contains($w)) { $quiet.Add($w) } }
+    } elseif ($p -and -not $people.Contains($p)) { $people.Add($p) }
+  }
   foreach ($link in $voiceLinks) {
     $name = Clean $link.Current.Name
     if (-not $name.StartsWith($channel)) { continue }
@@ -56,7 +75,7 @@ function Read-Call {
     foreach ($p in ($rest -split ',\s*')) {
       $p = Clean $p
       if ($p -match $INFO) { break } # the call's duration, its activities…: no more names after this
-      if ($p -match $MORE) { $cut = $true } elseif ($p -and -not $people.Contains($p)) { $people.Add($p) }
+      if ($p -match $MORE) { $cut = $true } else { Add-One $p }
     }
     # the line above cut short ("y 1 más"): the people listed under it, for the rest
     if (-not $cut) { continue }
@@ -67,11 +86,12 @@ function Read-Call {
         $ct = $el.Current.ControlType.ProgrammaticName
         $n = Clean $el.Current.Name
         if (-not $n -or $n -match $VOICE -or $n -match $INFO -or $n.Length -gt 40) { continue }
-        if ($ct -match 'ListItem|TreeItem|Button|Hyperlink' -and $n -notmatch $UI -and -not $people.Contains($n)) { $people.Add($n) }
+        if ($ct -match 'ListItem|TreeItem|Button|Hyperlink' -and $n -notmatch $UI) { Add-One $n }
       }
     }
   }
-  return @{ ok = $true; me = $me; call = $call; channel = $channel; people = @($people) }
+  if ($me -and $quiet.Contains($me)) { $meMuted = $true }
+  return @{ ok = $true; me = $me; call = $call; channel = $channel; people = @($people); muted = @($quiet); meMuted = $meMuted }
 }
 
 while ($true) {

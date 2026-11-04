@@ -603,7 +603,7 @@ export class Talk {
       if (this.callOut) {
         this.callOut.el.pause();
         this.callOut.el.srcObject = null;
-        try { out.gain.disconnect(this.callOut.dest); } catch { /* gone */ }
+        try { out.callGain.disconnect(this.callOut.dest); } catch { /* gone */ }
         this.callOut = null;
       }
       return true;
@@ -614,7 +614,7 @@ export class Talk {
       const cable = devices.find((d) => d.kind === 'audiooutput' && /CABLE Input/i.test(d.label));
       if (!cable) return false;
       const dest = out.ctx.createMediaStreamDestination();
-      out.gain.connect(dest);
+      out.callGain.connect(dest);
       const el = new Audio();
       el.srcObject = dest.stream;
       await el.setSinkId(cable.deviceId);
@@ -632,11 +632,24 @@ export class Talk {
     const ctx = new AudioContext();
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
-    const gain = ctx.createGain();
-    gain.gain.value = 1;
+    const gain = ctx.createGain();      // her volume for you
+    gain.gain.value = this.volume ?? 1;
+    const callGain = ctx.createGain();  // her volume in your Discord call
+    callGain.gain.value = this.callVolume ?? 1;
     analyser.connect(gain).connect(ctx.destination);
-    this.out = { ctx, analyser, gain, data: new Float32Array(analyser.fftSize) };
+    analyser.connect(callGain);
+    this.out = { ctx, analyser, gain, callGain, data: new Float32Array(analyser.fftSize) };
     return this.out;
+  }
+
+  // her volume (0..1), for you and in your Discord call
+  setVolume(mine = 1, call = 1) {
+    this.volume = mine;
+    this.callVolume = call;
+    if (this.out) {
+      this.out.gain.gain.value = mine;
+      this.out.callGain.gain.value = call;
+    }
   }
 
   // She stops talking (you cut in, or her chat closed).
