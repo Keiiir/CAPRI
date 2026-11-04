@@ -1,6 +1,6 @@
 # CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
 # Prueba: ¿puede CAPRI leer quién está en tu llamada de Discord?
-# Solo mira la lista de canales de la izquierda de Discord (no tus mensajes) y guarda lo que ve en discord-prueba.txt,
+# Solo mira cómo está montada la ventana de Discord (se salta el chat, no lee tus mensajes) y guarda lo que ve en discord-prueba.txt,
 # al lado de este archivo. Ejecútalo con Discord abierto y metido en una llamada:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File discord-prueba.ps1
 $ErrorActionPreference = 'Stop'
@@ -15,24 +15,28 @@ $lines.Add("Ventana: $($win.Current.Name)")
 $T = [System.Windows.Automation.ControlType]
 $tree = [System.Windows.Automation.TreeScope]
 
-# Discord only fills in its accessibility tree once something asks for it: ask a few times
-$found = $null
-for ($try = 0; $try -lt 6 -and -not $found; $try++) {
-  $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $T::Tree)
-  $found = $win.FindAll($tree::Descendants, $cond)
-  if (-not $found -or $found.Count -eq 0) { $found = $null; Start-Sleep -Milliseconds 1500 }
+# Discord only fills in its accessibility tree once something asks for it: ask, wait, ask again
+$all = $null
+for ($try = 0; $try -lt 5; $try++) {
+  $all = $win.FindAll($tree::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+  $lines.Add("intento $($try + 1): $($all.Count) elementos")
+  if ($all.Count -gt 50) { break }
+  Start-Sleep -Milliseconds 2000
 }
-if (-not $found) { $lines.Add("No veo la lista de canales (árbol vacío)."); $lines | Set-Content $out -Encoding UTF8; Write-Host "Hecho, pero no he visto la lista. Mira $out"; exit 0 }
 
+# its shape, without your messages: the chat (a list called "Mensajes…"/"Messages…") is skipped whole
 $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+$SKIP = '^(Mensajes|Messages|Chat)'
 function Dump($el, $depth) {
-  if ($depth -gt 6 -or $lines.Count -gt 400) { return }
+  if ($depth -gt 14 -or $lines.Count -gt 600) { return }
   $c = $el.Current
   $name = ($c.Name -replace '\s+', ' ').Trim()
-  if ($name) { $lines.Add(('  ' * $depth) + "[$($c.ControlType.ProgrammaticName -replace 'ControlType\.', '')] $name") }
+  if ($name -match $SKIP) { $lines.Add(('  ' * $depth) + "[$($c.ControlType.ProgrammaticName -replace 'ControlType\.', '')] (chat, saltado)"); return }
+  if ($name.Length -gt 60) { $name = $name.Substring(0, 60) + '…' }
+  $lines.Add(('  ' * $depth) + "[$($c.ControlType.ProgrammaticName -replace 'ControlType\.', '')] $name")
   $child = $walker.GetFirstChild($el)
   while ($child) { Dump $child ($depth + 1); $child = $walker.GetNextSibling($child) }
 }
-foreach ($t in $found) { $lines.Add("--- lista: $($t.Current.Name)"); Dump $t 0 }
+Dump $win 0
 $lines | Set-Content $out -Encoding UTF8
-Write-Host "Hecho. Guardado en $out"
+Write-Host "Hecho. Guardado en $out ($($lines.Count) líneas)"
