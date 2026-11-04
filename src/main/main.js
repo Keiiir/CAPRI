@@ -1301,6 +1301,14 @@ function main() {
     if (!VISUAL_ONLY) {
       llm.restoreClaude(readMemory().claude);
       refreshModels();
+      // her brain on your PC (Ollama) asleep: woken up with her, no question asked
+      if ((config.load().provider || 'ollama') === 'ollama') {
+        setup.ollamaState().then((state) => {
+          if (state.running || !state.installed) return;
+          console.log('[capri] waking Ollama up');
+          setup.startOllama().then((res) => res.ok && refreshModels());
+        }).catch(() => {});
+      }
       setTimeout(() => launch.launchables().catch(() => {}), 20000);
     }
     // a screen plugged in, unplugged, or rearranged: her window fitted again, and she learns of it
