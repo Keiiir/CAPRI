@@ -1,4 +1,4 @@
-# CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
+﻿# CAPRI — Copyright (c) 2026 Keir. Creado por Keir.
 # Prueba: ¿puede CAPRI leer quién está en tu llamada de Discord?
 # Solo mira cómo está montada la ventana de Discord (se salta el chat, no lee tus mensajes) y guarda lo que ve en discord-prueba.txt,
 # al lado de este archivo. Ejecútalo con Discord abierto y metido en una llamada:
