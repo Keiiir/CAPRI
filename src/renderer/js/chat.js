@@ -970,6 +970,7 @@ export class Chat {
       // how close she is to them by now, and the other AIs they used today
       ...(this.bond ? [this.bond.persona()] : []),
       ...[this.jealousy?.context()].filter(Boolean),
+      ...[this.callInfo?.()].filter(Boolean), // your Discord call (discord.js)
       // what she said about their screen a little while ago (look.js)
       ...(this.seen && Date.now() - this.seen.at < 20 * 60 * 1000
         ? [`A few minutes ago you looked at the user's screen and told them: "${this.seen.text}". You can bring it up if it fits.`]

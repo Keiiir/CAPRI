@@ -24,6 +24,7 @@ const speech = require('./speech');
 const lol = require('./lol');
 const desktop = require('./desktop');
 const vault = require('./vault');
+const discord = require('./discord');
 const { ASSISTANTS, assistant } = require('./assistants');
 const activeAssistant = () => assistant(config.load().assistant); // Claude Code or Codex
 const activeHooks = () => activeAssistant().hooks;
@@ -255,6 +256,15 @@ function sendCommand(name, payload = {}) {
 }
 
 // Ctrl+Alt+C: she folds herself away into her biochip in the corner, or comes back out of it.
+// Capri in your Discord calls: Discord made readable (its shortcuts), then who's in your call, read every few seconds
+async function setDiscordCall(on) {
+  updateConfig({ discordCall: on });
+  if (!on) return discord.stop();
+  const done = await discord.setup();
+  if (done.changed) console.log('[capri] discord shortcuts:', done.places.join(', '));
+  return discord.start((state) => overlay?.webContents.send('discord:update', state));
+}
+
 function toggleVisible(force) {
   const visible = typeof force === 'boolean' ? force : !config.load().visible;
   config.save({ visible });
@@ -363,6 +373,7 @@ function rebuildTray() {
     ...(cfg.claude ? [{ label: t.report, click: () => sendCommand('report') }] : []),
     { label: t.talk, click: () => sendCommand('chat') },
     { label: t.voiceTalk, accelerator: 'Ctrl+Alt+Space', click: () => sendCommand('talk') },
+    { label: t.discordCall, type: 'checkbox', checked: Boolean(cfg.discordCall), click: (item) => setDiscordCall(item.checked) },
     { label: t.earsCloud, type: 'checkbox', checked: Boolean(cfg.earsCloud), click: (item) => updateConfig({ earsCloud: item.checked }) },
     { label: t.voiceWake, type: 'checkbox', checked: Boolean(cfg.wakeWord), click: (item) => updateConfig({ wakeWord: item.checked }) },
     { label: t.voiceOpen, accelerator: 'Ctrl+Alt+M', type: 'checkbox', checked: Boolean(talkOpen), click: () => sendCommand('talkOpen') },
@@ -1272,6 +1283,7 @@ function main() {
       }).catch(() => callback({}));
     });
     lol.init({ onEvent: (event) => overlay?.webContents.send('lol:event', event) });
+    if (config.load().discordCall) setDiscordCall(true);
     speech.init({ dir: path.join(app.getPath('userData'), 'speech'), fetch: (url, options) => net.fetch(url, options) });
     setTimeout(() => speech.warm(resolveLang(config.load().lang), config.load().voice).catch(() => {}), 8000); // her ears ready before you speak
     // the mic left open: you and her talk on and on, no key per sentence

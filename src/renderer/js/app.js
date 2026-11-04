@@ -11,6 +11,7 @@ import { Talk } from './talk.js';
 import { eventLine } from './lol.js';
 import { Reactions } from './reactions.js';
 import { CapriMenu } from './capri-menu.js';
+import { DiscordCall } from './discord.js';
 import { Apex } from './apex.js';
 import { Setup } from './setup.js';
 import { Custom } from './custom.js';
@@ -246,6 +247,11 @@ async function boot() {
   chat.reactions = reactions;
   const talk = new Talk({ chat, panel, capri, host, brain, voice });
   talk.reactions = reactions;
+  // your Discord call: she greets people by name and talks into it (discord.js)
+  const discordCall = new DiscordCall({ talk, panel });
+  chat.callInfo = () => discordCall.context();
+  host.onDiscord?.((state) => discordCall.update(state));
+  if (config.discordCall) setTimeout(() => discordCall.setOn(true), 3000);
   if (config.wakeWord) setTimeout(() => talk.setWake(true), 4000); // "Oye Capri" was on: listening for her name
   // League of Legends (lol.js): what she did in the client, said when it happens
   host.onLolEvent((event) => {
@@ -626,6 +632,7 @@ async function boot() {
 
   host.onConfig((cfg) => {
     if (Boolean(cfg.wakeWord) !== Boolean(talk.wakeOn)) talk.setWake(cfg.wakeWord); // "Oye Capri" turned on or off
+    if (Boolean(cfg.discordCall) !== discordCall.on) discordCall.setOn(cfg.discordCall); // Capri in your Discord calls
     voice.configure(cfg);
     jealousy.enabled = cfg.jealous !== false;
     followOn = cfg.follow !== false;

@@ -596,6 +596,37 @@ export class Talk {
     this.reactions?.talking(); // a little nod as each sentence starts
   }
 
+  // Her voice also into your Discord call (through VB-CABLE's "CABLE Input"), or not. false: no VB-CABLE found.
+  async setCallOut(on) {
+    const out = this.ensureOut();
+    if (!on) {
+      if (this.callOut) {
+        this.callOut.el.pause();
+        this.callOut.el.srcObject = null;
+        try { out.gain.disconnect(this.callOut.dest); } catch { /* gone */ }
+        this.callOut = null;
+      }
+      return true;
+    }
+    if (this.callOut) return true;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cable = devices.find((d) => d.kind === 'audiooutput' && /CABLE Input/i.test(d.label));
+      if (!cable) return false;
+      const dest = out.ctx.createMediaStreamDestination();
+      out.gain.connect(dest);
+      const el = new Audio();
+      el.srcObject = dest.stream;
+      await el.setSinkId(cable.deviceId);
+      await el.play();
+      this.callOut = { dest, el };
+      return true;
+    } catch (err) {
+      console.warn('[capri] call out:', err.message);
+      return false;
+    }
+  }
+
   ensureOut() {
     if (this.out) return this.out;
     const ctx = new AudioContext();

@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('host', {
   menuClick: (id) => ipcRenderer.invoke('menu:click', id),
   hideCapri: () => ipcRenderer.send('capri:hide'),
   quitCapri: () => ipcRenderer.send('capri:quit'),
+  onDiscord: (cb) => ipcRenderer.on('discord:update', (_e, state) => cb(state)),
   installHooks: () => ipcRenderer.invoke('hooks:install'),
   claudeFound: () => ipcRenderer.invoke('claude:found'),
   openClaudeHelp: () => ipcRenderer.send('claude:help'),

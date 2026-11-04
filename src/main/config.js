@@ -32,7 +32,8 @@ const DEFAULTS = {
   voiceDigital: false, // her voice with the construct effect
   elevenVoice: '',   // the Voice ID of her ElevenLabs voice (its key is in apiKeys.elevenlabs)
   wakeWord: true,
-  earsCloud: false,  // what you say to her heard by ElevenLabs (better), not on your PC; her name always on your PC   // "Oye Capri": the mic left on, waiting for her name (talk.js)
+  earsCloud: false,
+  discordCall: false, // Capri in your Discord calls: who's there, greetings, her voice into the call (discord.js)  // what you say to her heard by ElevenLabs (better), not on your PC; her name always on your PC   // "Oye Capri": the mic left on, waiting for her name (talk.js)
   voiceDebug: false, // keep what she heard (captures/voz), to see why she misheard
   companion: false,  // set once she's been switched to companion mode (main.js), so a later choice of yours stands
   rest: 'corner',    // where she rests when nothing's going on: 'corner', or 'taskbar' (sitting on it)
