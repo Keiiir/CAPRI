@@ -105,6 +105,10 @@ async function boot() {
   // her own right-click menu: while it's open, her window takes every click (one outside closes it)
   const capriMenu = new CapriMenu({ host, lang: () => brain.lang });
   capriMenu.onChange = () => refreshHit();
+  // her menu open: her window kept taking the clicks (said again every second, in case Windows dropped it)
+  setInterval(() => {
+    if (capriMenu.open) host.setInteractive(true);
+  }, 1000);
 
   // Click-through everywhere except on her body, the panel and her biochip.
   let interactive = false;
@@ -700,6 +704,7 @@ async function boot() {
         break;
       case 'rearmed': // a new mouse hook (main.js): click-through until the pointer comes over her again
         mouse = null;
+        interactive = false; // main.js made her click-through: said again if her menu needs the clicks
         refreshHit();
         break;
       case 'rearm': // --dev: as if she'd noticed the pointer no longer reaches her

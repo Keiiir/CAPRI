@@ -1005,3 +1005,7 @@ html[data-motion='reduced'] .panel[data-kind='alert'] .panel__state {
 @media (prefers-reduced-motion: reduce) {
   .cmenu { animation: none; }
 }
+
+.cmenu__item.is-danger .cmenu__mark { color: var(--red); }
+.cmenu__item.is-danger:hover { background: var(--red); color: var(--ink); }
+.cmenu__item.is-danger:hover .cmenu__mark { color: var(--ink); }

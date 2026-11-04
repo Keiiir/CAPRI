@@ -787,6 +787,7 @@ function registerIpc() {
     return true;
   });
   ipcMain.on('capri:hide', () => toggleVisible(false));
+  ipcMain.on('capri:quit', () => app.quit());
   // her welcome panel's buttons
   ipcMain.handle('hooks:install', () => runHooks('install', { quiet: true }));
   ipcMain.handle('claude:found', () => fs.existsSync(path.dirname(activeHooks().status().file))); // Claude Code keeps its settings there

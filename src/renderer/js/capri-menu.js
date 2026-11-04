@@ -3,11 +3,11 @@
 // tray icon's, browsed inside this box) and "Ocultar a Capri". While it's open, a click anywhere else closes it.
 
 const WORDS = {
-  es: { main: 'Menú principal', hide: 'Ocultar a Capri', back: 'Atrás' },
-  en: { main: 'Main menu', hide: 'Hide Capri', back: 'Back' },
-  fr: { main: 'Menu principal', hide: 'Cacher Capri', back: 'Retour' },
-  pt: { main: 'Menu principal', hide: 'Esconder a Capri', back: 'Voltar' },
-  ru: { main: 'Главное меню', hide: 'Спрятать Капри', back: 'Назад' },
+  es: { main: 'Menú principal', hide: 'Ocultar a Capri', quit: 'Cerrar Capri', back: 'Atrás' },
+  en: { main: 'Main menu', hide: 'Hide Capri', quit: 'Close Capri', back: 'Back' },
+  fr: { main: 'Menu principal', hide: 'Cacher Capri', quit: 'Fermer Capri', back: 'Retour' },
+  pt: { main: 'Menu principal', hide: 'Esconder a Capri', quit: 'Fechar a Capri', back: 'Voltar' },
+  ru: { main: 'Главное меню', hide: 'Спрятать Капри', quit: 'Закрыть Капри', back: 'Назад' },
 };
 
 export class CapriMenu {
@@ -49,6 +49,8 @@ export class CapriMenu {
     this.render([
       { id: 'main', label: this.w.main, icon: '☰' },
       { id: 'hide', label: this.w.hide, icon: '◌' },
+      { type: 'separator' },
+      { id: 'quit', label: this.w.quit, icon: '✕', danger: true },
     ], { top: true });
   }
 
@@ -136,6 +138,7 @@ export class CapriMenu {
       b.append(key);
     }
     if (item.back) b.classList.add('is-back');
+    if (item.danger) b.classList.add('is-danger');
     b.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -149,6 +152,9 @@ export class CapriMenu {
       if (item.id === 'hide') {
         this.close();
         this.host.hideCapri();
+      } else if (item.id === 'quit') {
+        this.close();
+        this.host.quitCapri();
       } else {
         await this.main();
       }
