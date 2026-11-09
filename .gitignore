@@ -11,3 +11,7 @@ captures/
 # marca del modo prueba en USB: solo en la copia del USB
 portable.txt
 datos/
+
+# lo que es solo de tu PC: su vínculo con este PC y las pruebas de Discord
+.vinculo
+discord-prueba.txt
