@@ -21,11 +21,13 @@
     "dist": "electron-builder --win"
   },
   "keywords": [
-    "claude-code",
     "desktop-pet",
     "electron",
     "cyberpunk",
-    "edgerunners"
+    "edgerunners",
+    "voice-assistant",
+    "league-of-legends",
+    "apex-legends"
   ],
   "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
