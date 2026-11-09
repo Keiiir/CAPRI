@@ -20,7 +20,7 @@ const BYE = [
   (n) => `Adiós, ${n}.`,
 ];
 
-// a name as she says it out loud ("Keir" → "Keir")
+// a name as she says it out loud ("Zoë" → "Zoe")
 const spoken = (name) => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const list = (names) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`);
 
