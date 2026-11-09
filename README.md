@@ -479,6 +479,18 @@ Capri es un personaje de *Cyberpunk: Edgerunners*. Su arte pertenece a sus respe
 
 ### Licencia
 
-**Uso no comercial**, como exige la licencia. No se puede vender ni usar para ganar dinero.
+CAPRI usa la licencia **PolyForm Noncommercial 1.0.0** ([`LICENSE`](LICENSE)). En resumen:
+
+- ✅ **Puedes** usarla, cambiarla y compartirla gratis.
+- ⚠️ **Tienes que dar crédito, obligatoriamente.** Si compartes CAPRI o cualquier parte de ella, tal cual o modificada, tienes que incluir la licencia y **todas las líneas que empiezan por `Required Notice:`** del archivo [`LICENSE`](LICENSE): las de **Keir** y las de **mochiiwuff**.
+- ❌ **No puedes** venderla ni ganar dinero con ella: ni claves, ni suscripciones, ni acceso de pago, ni encargos pagados.
+
+Las líneas que hay que mantener son estas:
+
+```
+Required Notice: Copyright (c) 2026 mochiiwuff (https://github.com/mochiiwuff/capri-desktop)
+Required Notice: Copyright (c) 2026 Keir (https://github.com/Keiiir/CAPRI)
+Required Notice: CAPRI, creado por Keir: voz, oído, conversación, personalidad, memoria, «Oye Capri», League of Legends, Apex, Discord, reacciones, escritorio, menú, seguridad y lanzador.
+```
 
 <p align="center"><br><b>CAPRI</b> · hecha por Keir · 2026</p>

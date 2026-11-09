@@ -20,3 +20,7 @@ CAPRI es el proyecto de Keir: una compañera de escritorio que te oye, te habla 
 - **Todo el cerebro de CAPRI y todas las mecánicas nuevas son de Keir**: la conversación, la voz, el oído, la memoria, la personalidad y la interacción con el PC y los juegos.
 - Esa base se usa bajo la licencia PolyForm Noncommercial 1.0.0 (ver `LICENSE`), que exige mantener su aviso. Uso no comercial.
 - El arte del personaje en `assets/capri/` y `docs/` pertenece a sus respectivos titulares de derechos.
+
+## Si usas CAPRI
+
+Dar crédito es **obligatorio**. Si compartes CAPRI o cualquier parte de ella, tal cual o modificada, tienes que incluir la licencia (`LICENSE`) y todas sus líneas `Required Notice:`, las de Keir y las de mochiiwuff. Ver la sección *Licencia* del README.
