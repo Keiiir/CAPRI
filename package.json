@@ -3,7 +3,7 @@
   "version": "0.4.4",
   "description": "CAPRI, de Keir: una compañera de escritorio que te oye, te habla, juega contigo (League of Legends, Apex) y vive en tu PC. Basada en capri-desktop de mochiiwuff.",
   "author": "Keir",
-  "repository": "github:mochiiwuff/capri-desktop",
+  "repository": "github:Keiiir/CAPRI",
   "main": "src/main/main.js",
   "private": true,
   "scripts": {
