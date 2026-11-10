@@ -81,6 +81,16 @@ function warm(model) {
   }).catch(() => {});
 }
 
+// Takes a model out of the graphics card's memory now (keep_alive 0), to make room for a game.
+function unload(model) {
+  if (!model || isCloud(model)) return Promise.resolve();
+  return fetch(`${base()}/api/generate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ model, keep_alive: 0 }),
+  }).then(() => {}, () => {});
+}
+
 // Her answer, streamed: onDelta(piece) as it comes, resolves with all of it.
 async function chat({ model, messages }, onDelta, signal) {
   // cloud models think before they answer, and that counts in num_predict: kept short, with room for it
@@ -93,7 +103,8 @@ async function chat({ model, messages }, onDelta, signal) {
       messages,
       stream: true,
       keep_alive: '15m', // she stays loaded while you chat
-      ...(thinks && { think: 'low' }),
+      // on this PC no thinking out loud first (Gemma 4 and Qwen 3.5 would, and she'd take ages to answer)
+      think: thinks ? 'low' : false,
       options: { temperature: 0.85, num_predict: thinks ? 1200 : 240 },
     }),
     signal,
@@ -135,4 +146,4 @@ async function canSee(model) {
   return !Array.isArray(info.capabilities) || info.capabilities.includes('vision');
 }
 
-module.exports = { base, models, isCloud, account, freeModels, warm, chat, canSee };
+module.exports = { base, models, isCloud, account, freeModels, warm, unload, chat, canSee };

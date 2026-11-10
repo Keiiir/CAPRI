@@ -467,9 +467,21 @@ function rebuildTray() {
         ...(chatModels?.length
           ? chatModels.map((name) => ({
             label: cloud.free.includes(name) ? `${name} · ${t.cloudFree}` : name,
-            type: 'radio', checked: name === pickModel(cfg), click: () => updateConfig({ chatModel: name }),
+            type: 'radio', checked: name === chatBrain(cfg), click: () => updateConfig({ chatModel: name }),
           }))
           : [{ label: (chatError || t.noOllama).slice(0, 80), enabled: false }]),
+        // her small brain while you play
+        ...(cfg.provider === 'ollama' && chatModels?.some((m) => !ollama.isCloud(m)) ? [
+          { type: 'separator' },
+          { label: t.gameBrain, type: 'checkbox', checked: cfg.gameBrain !== false, click: (item) => updateConfig({ gameBrain: item.checked }) },
+          {
+            label: t.gameModel,
+            enabled: cfg.gameBrain !== false,
+            submenu: chatModels.filter((m) => !ollama.isCloud(m)).map((name) => ({
+              label: name, type: 'radio', checked: name === gameModel(cfg), click: () => updateConfig({ gameModel: name }),
+            })),
+          },
+        ] : []),
         // Ollama's free cloud models when you're signed in to it, fetched on the click (it takes a second)
         ...(cfg.provider === 'ollama' && chatModels ? [
           ...cloud.free.filter((name) => !chatModels.includes(name)).map((name) => ({
@@ -597,8 +609,59 @@ function runHooks(action, { quiet = false } = {}) {
 // on this PC (a cloud model only once you pick it).
 function pickModel(cfg = config.load()) {
   if (!chatModels?.length) return null;
+  const game = gaming && gameModel(cfg);
+  if (game) return game;
+  return chatBrain(cfg);
+}
+
+// The brain she chats with, whatever you're doing.
+function chatBrain(cfg = config.load()) {
+  if (!chatModels?.length) return null;
   if (chatModels.includes(cfg.chatModel)) return cfg.chatModel;
   return chatModels.find((m) => !ollama.isCloud(m)) || chatModels[0];
+}
+
+// Her two brains (Ollama only): the big one to chat, and a small one while a game is in front, so the
+// game keeps the graphics card's memory. Picked in her menu, or the smallest one on this PC with "e4b",
+// "4b" or "3b" in its name. None when it's off, or it would be the same as the chat one.
+function gameModel(cfg = config.load()) {
+  if (cfg.provider !== 'ollama' || cfg.gameBrain === false || !chatModels?.length) return null;
+  const local = chatModels.filter((m) => !ollama.isCloud(m));
+  const pick = local.includes(cfg.gameModel) ? cfg.gameModel : local.find((m) => /e4b|e2b|:[1-4](\.\d)?b/i.test(m));
+  return pick && pick !== chatBrain(cfg) ? pick : null;
+}
+
+// Whether a game is in front (windows.js), give or take: it stays on for 5 minutes after you leave
+// the game's window (a peek at Discord mid-match isn't the end of it).
+let gaming = false;
+let gameSeen = 0;
+let gameOff = null;
+function setGaming(game) {
+  if (game) {
+    gameSeen = Date.now();
+    clearTimeout(gameOff);
+    gameOff = null;
+    if (!gaming) switchBrain(true);
+  } else if (gaming && !gameOff) {
+    gameOff = setTimeout(() => {
+      gameOff = null;
+      if (Date.now() - gameSeen >= 5 * 60 * 1000 - 1000) switchBrain(false);
+    }, 5 * 60 * 1000);
+  }
+}
+
+// Swaps brains: the one leaving is taken out of the graphics card first, the one coming in is loaded
+// ahead of her next answer.
+async function switchBrain(on) {
+  const cfg = config.load();
+  const game = gameModel(cfg);
+  gaming = on;
+  if (!game) return;
+  const chat = chatBrain(cfg);
+  await ollama.unload(on ? chat : game);
+  ollama.warm(on ? game : chat);
+  console.log(`[capri] brain: ${on ? game : chat}`);
+  rebuildTray();
 }
 
 async function refreshModels() {
@@ -610,6 +673,10 @@ async function refreshModels() {
     chatErrorCode = err.code || null;
     return null;
   });
+  // her two brains, once: Gemma 4 12B to chat and Gemma 4 E4B while you play, when they're on this PC
+  if (cfg.provider === 'ollama' && chatModels && !cfg.brainsOnce && chatModels.includes('gemma4:12b')) {
+    config.save({ brainsOnce: true, chatModel: 'gemma4:12b', ...(chatModels.includes('gemma4:e4b') && { gameModel: 'gemma4:e4b' }) });
+  }
   rebuildTray();
   if (cfg.provider === 'ollama' && chatModels) refreshCloud(); // in the background: it asks ollama.com
   return chatModels;
@@ -662,7 +729,7 @@ async function chatWithFallback(cfg, messages, send, signal, streamed) {
   for (;;) {
     try {
       const text = await llm.chat(cfg.provider, llmConfig(cfg), { model, messages }, send, signal);
-      if (model !== pickModel(cfg)) updateConfig({ chatModel: model });
+      if (model !== pickModel(cfg) && !gaming) updateConfig({ chatModel: model });
       return text;
     } catch (err) {
       if (signal.aborted || streamed() || !['busy', 'gone', 'signin'].includes(err.code)) throw err;
@@ -1280,6 +1347,7 @@ function main() {
           // a click on the taskbar brings it up over her: sitting on it, her legs would vanish behind it
           if (data.taskbar && !lastWindows?.taskbar && config.load().rest === 'taskbar') raiseOverlay();
           lastWindows = data;
+          setGaming(data.game);
           overlay?.webContents.send('windows:update', data);
         },
       });
