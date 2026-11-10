@@ -290,10 +290,11 @@ Usa [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) para el oído y la voz 
 
 ## Pendiente
 
-- Discord, segunda parte: que oiga a los demás y les conteste cuando la llamen.
-- Un reproductor de música propio, con ella sentada encima.
-- Minecraft.
-- Más escenas y reacciones.
+- [ ] Discord, segunda parte: que oiga a los demás y les conteste cuando la llamen.
+- [ ] Un reproductor de música propio, con ella sentada encima.
+- [ ] Más escenas y reacciones.
+- [ ] Mejorar la IA: voz y razonamiento.
+- [ ] Llevarla al móvil.
 
 ## Créditos y licencia
 
