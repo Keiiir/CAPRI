@@ -13,6 +13,12 @@
 
 ---
 
+## Why another Capri
+
+I know making a Capri isn't anything new; there are plenty of them around lately. But I wanted to make my own, my way and in my style. I built on the work of people like mochiiwuff, who made the visual base and the animations, and from there I kept building my Capri: one that talks, understands me, plays with me and has a personality of her own. It's been a process where I've learned a lot, and I keep learning with everything I add to her.
+
+---
+
 CAPRI lives on your desktop. She wanders over your windows, sits on your icons, hides in her corner when you don't need her and reacts to what you do. But the whole point of this project is that she's someone to talk to: you call her by name, she answers in her own voice, laughs at your plays, accepts your League match, warns you when you're losing health in Apex and says hi to your friends on Discord.
 
 She isn't an assistant. She won't ask how she can help you. She's cheeky, a bit smug, and on your side.

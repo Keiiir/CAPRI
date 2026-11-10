@@ -13,6 +13,12 @@
 
 ---
 
+## Por qué otra Capri
+
+Sé que hacer una Capri no es nada nuevo; últimamente hay muchas por internet. Pero quería hacer la mía, a mi manera y con mi estilo. Me he apoyado en el trabajo de gente como mochiiwuff, que hizo la base visual y las animaciones, y a partir de ahí he ido construyendo mi Capri: que hable, que me entienda, que juegue conmigo y que tenga su propia personalidad. Ha sido un proceso en el que he aprendido muchísimo, y sigo aprendiendo con cada cosa que le añado.
+
+---
+
 CAPRI vive en tu escritorio. Se pasea por encima de las ventanas, se sienta en los iconos, se esconde en su rincón cuando no la necesitas y reacciona a lo que haces. Pero la idea de este proyecto es que sea alguien con quien hablar: la llamas por su nombre, te contesta con su voz, se ríe de tus jugadas, te acepta la partida del LoL, te avisa cuando te bajan la vida en Apex y saluda a tus amigos en Discord.
 
 No es un asistente. No te va a preguntar en qué te puede ayudar. Es pícara, un poco chulita y está de tu lado.
