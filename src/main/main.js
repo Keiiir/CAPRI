@@ -949,9 +949,13 @@ function registerIpc() {
     try {
       const cfg = config.load();
       const key = cfg.earsCloud && purpose !== 'wake' ? cfg.apiKeys?.elevenlabs || process.env.ELEVENLABS_API_KEY : null;
+      const before = speech.cloudError();
       const text = await speech.hear(samples, speechLang(), 16000, { eleven: key ? { key } : null });
       if (config.load().voiceDebug) keepRecording(samples, text);
-      return { ok: true, text };
+      // her cloud ears failed this time (and she heard you on your PC instead): said, so it's never silent
+      const failed = key && speech.cloudError() !== before ? speech.cloudError() : '';
+      if (key && !failed) speech.clearCloudError();
+      return { ok: true, text, via: key && !failed ? 'cloud' : 'local', cloudError: failed || undefined };
     } catch (err) {
       return { ok: false, error: err.message };
     }

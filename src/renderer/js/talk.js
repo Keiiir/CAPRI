@@ -440,6 +440,13 @@ export class Talk {
     }
     this.placeholder(open ? w.busy : w.hearing);
     const res = await this.host.speechHear(samples);
+    // her cloud ears (ElevenLabs) failed: told once in a while, she heard you on your PC instead
+    if (res?.cloudError && performance.now() - (this.cloudWarnAt || -Infinity) > 10 * 60 * 1000) {
+      this.cloudWarnAt = performance.now();
+      const line = `El oído de ElevenLabs ha fallado (${res.cloudError}). Te he escuchado con el de tu PC.`;
+      if (this.chat.open) this.note(line);
+      else this.panel.say({ kind: 'info', face: 'aside', line, hold: 9000 });
+    }
     if (open && !this.openMode) return; // closed meanwhile
     if (!open) {
       this.state = 'idle';

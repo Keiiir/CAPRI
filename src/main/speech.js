@@ -293,6 +293,7 @@ async function hear(samples, lang, sampleRate = 16000, { eleven = null } = {}) {
 
 let lastCloudError = '';
 const cloudError = () => lastCloudError;
+const clearCloudError = () => { lastCloudError = ''; };
 
 // float samples as a 16-bit mono WAV file
 function wav(samples, rate) {
@@ -414,4 +415,4 @@ function speakable(text) {
     .trim();
 }
 
-module.exports = { init, status, prepare, warm, hear, cloudError, wav, say, speakable, named, construct, CHOICES, DEFAULT_VOICE, VOICES, KOKORO, CANARY, PARAKEET };
+module.exports = { init, status, prepare, warm, hear, cloudError, clearCloudError, wav, say, speakable, named, construct, CHOICES, DEFAULT_VOICE, VOICES, KOKORO, CANARY, PARAKEET };
