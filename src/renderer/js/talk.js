@@ -582,9 +582,9 @@ export class Talk {
     // her expressive voice failed (she said it in the fast one): told once in a while
     if (res?.voiceError && performance.now() - (this.voiceWarnAt || -Infinity) > 10 * 60 * 1000) {
       this.voiceWarnAt = performance.now();
-      const line = `Mi voz expresiva ha fallado (${res.voiceError}). Uso la rápida.`;
-      if (this.chat.open) this.note(line);
-      else console.warn('[capri]', line);
+      const why = String(res.voiceError).split(/[.:]/).slice(0, 2).join(':').slice(0, 80);
+      console.warn('[capri] expressive voice failed:', res.voiceError);
+      this.panel.say({ kind: 'info', face: 'aside', line: `Mi voz expresiva ha fallado (${why}). Uso la rápida.`, hold: 6000 });
     }
     if (!res?.ok || !res.samples?.length) {
       if (res && !res.ok) console.warn('[capri] voice:', res.error);

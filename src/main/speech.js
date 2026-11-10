@@ -287,7 +287,7 @@ async function warm(lang, name) {
 async function hear(samples, lang, sampleRate = 16000, { eleven = null } = {}) {
   if (eleven?.key) {
     try {
-      return named(await elevenHear(samples, lang, sampleRate, eleven.key));
+      return named(await elevenHear(samples, lang, sampleRate, eleven.key)); // apart from her voice: one each, within the plan's two
     } catch (err) {
       console.warn('[capri] ElevenLabs ears failed, hearing locally:', err.message);
       lastCloudError = err.message;
@@ -369,10 +369,23 @@ async function say(text, lang, { voice: name, digital = false, speed = 1, eleven
 }
 
 // A sentence in her ElevenLabs voice: raw 16-bit PCM at 24 kHz, turned into float samples.
+// ElevenLabs lets a plan run only a couple of requests at once: hers wait their turn, one at a time
+let elevenBusy = Promise.resolve();
+function oneAtATime(job) {
+  const run = elevenBusy.then(job, job);
+  elevenBusy = run.catch(() => {});
+  return run;
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 let lastVoiceError = '';
 const voiceError = () => lastVoiceError;
 
-async function elevenSay(text, lang, { key, voiceId, model = ELEVEN_MODEL }) {
+async function elevenSay(text, lang, opts) {
+  return oneAtATime(() => elevenSayNow(text, lang, opts));
+}
+
+async function elevenSayNow(text, lang, { key, voiceId, model = ELEVEN_MODEL }) {
   if (model !== ELEVEN_MODEL && ELEVEN_MODELS[model]) {
     try {
       return await elevenAsk(text, lang, { key, voiceId, model });
@@ -386,7 +399,19 @@ async function elevenSay(text, lang, { key, voiceId, model = ELEVEN_MODEL }) {
   return elevenAsk(text, lang, { key, voiceId, model: ELEVEN_MODEL });
 }
 
-async function elevenAsk(text, lang, { key, voiceId, model }) {
+// one request, tried again a few times if ElevenLabs says it's busy (429) before giving up
+async function elevenAsk(text, lang, opts) {
+  for (let i = 0; ; i++) {
+    try {
+      return await elevenAskOnce(text, lang, opts);
+    } catch (err) {
+      if (!/ 429/.test(err.message) || i >= 3) throw err;
+      await sleep(700 * (i + 1));
+    }
+  }
+}
+
+async function elevenAskOnce(text, lang, { key, voiceId, model }) {
   if (!key) throw new Error('falta la clave de ElevenLabs (menú: Su voz → Configurar ElevenLabs)');
   if (!voiceId) throw new Error('falta el ID de la voz de ElevenLabs (menú: Su voz → Configurar ElevenLabs)');
   const res = await fetcher(`${ELEVEN_URL}/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=pcm_${ELEVEN_RATE}`, {
