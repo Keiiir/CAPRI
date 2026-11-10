@@ -291,10 +291,11 @@ It uses [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) for offline hearing
 
 ## To do
 
-- Discord, part two: hearing the others and answering when they call her.
-- A music player of her own, with her sitting on top.
-- Minecraft.
-- More scenes and reactions.
+- [ ] Discord, part two: hearing the others and answering when they call her.
+- [ ] A music player of her own, with her sitting on top.
+- [ ] More scenes and reactions.
+- [ ] A better AI: voice and reasoning.
+- [ ] Bring her to mobile.
 
 ## Credits and license
 
