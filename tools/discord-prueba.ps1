@@ -2,7 +2,7 @@
 # Prueba: ¿puede CAPRI leer quién está en tu llamada de Discord?
 # Solo mira cómo está montada la ventana de Discord (se salta el chat, no lee tus mensajes) y guarda lo que ve en discord-prueba.txt,
 # al lado de este archivo. Ejecútalo con Discord abierto y metido en una llamada:
-#   powershell -NoProfile -ExecutionPolicy Bypass -File discord-prueba.ps1
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\discord-prueba.ps1
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $out = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'discord-prueba.txt'

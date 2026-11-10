@@ -2,7 +2,7 @@
 
 [Español](PROCESO.md) · English
 
-This document tells how CAPRI grew from the original base to the current version: what was tried, what broke, why it broke and how it was fixed. The [README](README.en.md) explains what she does today; this is the road that led there. It will keep growing with every big change.
+This document tells how CAPRI grew from the original base to the current version: what was tried, what broke, why it broke and how it was fixed. The [README](../README.en.md) explains what she does today; this is the road that led there. It will keep growing with every big change.
 
 ## Contents
 

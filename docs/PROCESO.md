@@ -2,7 +2,7 @@
 
 Español · [English](PROCESS.md)
 
-Este documento cuenta cómo ha ido creciendo CAPRI desde la base original hasta la versión actual: qué se probó, qué falló, por qué falló y cómo se arregló. El [README](README.md) explica lo que hace hoy; aquí está el camino hasta llegar ahí. Se irá ampliando con cada cambio grande.
+Este documento cuenta cómo ha ido creciendo CAPRI desde la base original hasta la versión actual: qué se probó, qué falló, por qué falló y cómo se arregló. El [README](../README.md) explica lo que hace hoy; aquí está el camino hasta llegar ahí. Se irá ampliando con cada cambio grande.
 
 ## Contenido
 

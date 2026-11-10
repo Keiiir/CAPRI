@@ -17,7 +17,7 @@
 
 I know making a Capri isn't anything new; there are plenty of them around lately. But I wanted to make my own, my way and in my style. I built on the work of people like mochiiwuff, who made the visual base and the animations, and from there I kept building my Capri: one that talks, understands me, plays with me and has a personality of her own. It's been a process where I've learned a lot, and I keep learning with everything I add to her.
 
-The whole journey, with what was tried, what broke and how it was fixed, is in **[How CAPRI was built](PROCESS.md)**.
+The whole journey, with what was tried, what broke and how it was fixed, is in **[How CAPRI was built](docs/PROCESS.md)**.
 
 ---
 

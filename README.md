@@ -17,7 +17,7 @@
 
 Sé que hacer una Capri no es nada nuevo; últimamente hay muchas por internet. Pero quería hacer la mía, a mi manera y con mi estilo. Me he apoyado en el trabajo de gente como mochiiwuff, que hizo la base visual y las animaciones, y a partir de ahí he ido construyendo mi Capri: que hable, que me entienda, que juegue conmigo y que tenga su propia personalidad. Ha sido un proceso en el que he aprendido muchísimo, y sigo aprendiendo con cada cosa que le añado.
 
-Todo ese camino, con lo que se ha probado, lo que ha fallado y cómo se ha arreglado, está en **[El proceso de CAPRI](PROCESO.md)**.
+Todo ese camino, con lo que se ha probado, lo que ha fallado y cómo se ha arreglado, está en **[El proceso de CAPRI](docs/PROCESO.md)**.
 
 ---
 
