@@ -13,6 +13,12 @@
 
 ---
 
+## A personal project
+
+CAPRI is a personal project: I'm building it to learn and to have fun while I make my own Capri.
+
+So keep one thing in mind: her voice and her reasoning aren't on the level of other Capris. I'm a cybersecurity student and, in something that listens to your mic, sees your screen and knows things about you, what matters most to me is security and privacy. That's why her brain runs locally, on your own PC, without depending on the cloud. The exception, for now, is the ElevenLabs voice and hearing, which are optional and which I still need to review.
+
 ## Why another Capri
 
 I know making a Capri isn't anything new; there are plenty of them around lately. But I wanted to make my own, my way and in my style. I built on the work of people like mochiiwuff, who made the visual base and the animations, and from there I kept building my Capri: one that talks, understands me, plays with me and has a personality of her own. It's been a process where I've learned a lot, and I keep learning with everything I add to her.
