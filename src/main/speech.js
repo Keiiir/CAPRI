@@ -349,6 +349,15 @@ async function elevenHear(samples, lang, rate, key) {
 const HEARD_AS = /^(?:capi|cabri|gapri|gabri|kapri|kabri|caprí|caprín|capri|capry|kaprí)$/i;
 const named = (text) => text.replace(/[\p{L}]+/gu, (word) => (HEARD_AS.test(word) ? 'Capri' : word));
 
+// Her tone, for a voice that acts: a laugh where she wrote one ("jajaja"), else her usual mischief. Her brain may
+// add its own tag; then that one is kept.
+const LAUGH = /\b(?:ja){2,}|\b(?:je){2,}|\b(?:ha){2,}|\bjaj\w*/i;
+function acted(text) {
+  if (AUDIO_TAG.test(text)) { AUDIO_TAG.lastIndex = 0; return text; }
+  AUDIO_TAG.lastIndex = 0;
+  return `${LAUGH.test(text) ? '[laughs]' : '[mischievously]'} ${text}`;
+}
+
 // One sentence of hers, out loud: float samples and their rate.
 async function say(text, lang, { voice: name, digital = false, speed = 1, eleven = null } = {}) {
   const choice = choiceOf(name);
@@ -357,7 +366,7 @@ async function say(text, lang, { voice: name, digital = false, speed = 1, eleven
   const spoken = speakable(tags ? text : String(text || '').replace(AUDIO_TAG, ' '));
   if (!spoken || !spoken.replace(AUDIO_TAG, '').trim()) return null;
   if (CHOICES[choice].cloud) {
-    const samples = await elevenSay(spoken, lang, eleven || {});
+    const samples = await elevenSay(tags ? acted(spoken) : spoken, lang, eleven || {});
     return { samples: digital ? construct(samples, ELEVEN_RATE) : samples, sampleRate: ELEVEN_RATE };
   }
   const tts = await loadVoice(lang, name);
