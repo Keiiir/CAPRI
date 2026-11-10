@@ -570,7 +570,13 @@ export class Talk {
   say(sentence) {
     this.lastSaid = sentence.trim();
     const turn = this.speakingTurn;
-    this.queue.push({ turn, audio: this.host.speechSay(sentence.trim()) });
+    let line = sentence.trim();
+    // her voice acts: the first line of an answer said with a "¡…!" (her teasing) comes out laughing
+    if (this.chat.voiceTags && turn > 0 && this.laughedTurn !== turn) {
+      this.laughedTurn = turn;
+      if (/[!¡]/.test(line) && !/\[(?!\[)[\p{L} ]{2,30}\]/u.test(line)) line = `[laughs] ${line}`;
+    }
+    this.queue.push({ turn, audio: this.host.speechSay(line) });
     if (!this.playing && this.queue.length === 1) this.playNext();
   }
 
