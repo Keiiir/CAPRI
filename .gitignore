@@ -15,3 +15,6 @@ datos/
 # lo que es solo de tu PC: su vínculo con este PC y las pruebas de Discord
 .vinculo
 discord-prueba.txt
+
+# script de una vez para ordenar GitHub
+github-capri.ps1
