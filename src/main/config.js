@@ -30,7 +30,8 @@ const DEFAULTS = {
   claude: false,     // she watches Claude Code (off, the default here: she's your companion, no word of it)
   voice: 'dora',     // her voice out loud (speech.js CHOICES)
   voiceDigital: false, // her voice with the construct effect
-  elevenVoice: '',   // the Voice ID of her ElevenLabs voice (its key is in apiKeys.elevenlabs)
+  elevenVoice: '',
+  elevenModel: 'eleven_v3', // her ElevenLabs voice model: eleven_flash_v2_5 (fast), eleven_v3 (expressive), eleven_v4 (most)   // the Voice ID of her ElevenLabs voice (its key is in apiKeys.elevenlabs)
   wakeWord: true,
   earsCloud: false,
   voiceVolume: 1,    // her voice's volume for you (0..1)

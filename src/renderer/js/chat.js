@@ -349,8 +349,10 @@ export class Chat {
       const mood = this.bond?.moodLine().replace(/^Right now: /, '');
       const last = messages.at(-1);
       const talking = spoken ? 'They said this out loud and hear your answer out loud: answer like in a real conversation, one or two short sentences, under 30 words, and only about what they said. Their words come from speech-to-text, so some may be misheard, split or glued together, or include a false start they corrected: answer what they clearly meant, never comment on the odd words, and only ask again if you truly cannot tell.' : '';
+      // her expressive ElevenLabs voice acts out audio tags: a laugh or a sneer where it fits
+      const acting = spoken && this.voiceTags ? ' Your voice can act: when it really fits, put one audio tag in square brackets right before the words it colours, like [laughs], [chuckles], [giggles], [sighs], [whispers], [sarcastic] or [excited]. At most one per answer, in English, never explained.' : '';
       const known = ref ? `Facts from Wikipedia ("${ref.title}") in case they help, say them in your own words and in character, and ignore them if they're about something else: ${ref.extract}` : '';
-      messages[messages.length - 1] = { ...last, content: `${last.content}\n\n(Note for you, never repeat it: ${[known, talking, mood, this.languageNote()].filter(Boolean).join(' ')})` };
+      messages[messages.length - 1] = { ...last, content: `${last.content}\n\n(Note for you, never repeat it: ${[known, talking, acting, mood, this.languageNote()].filter(Boolean).join(' ')})` };
     }
     // nothing yet after a few seconds: Ollama is still loading the model (the first answer after a start),
     // or Claude Code is at work

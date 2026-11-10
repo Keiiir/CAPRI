@@ -398,6 +398,11 @@ function rebuildTray() {
         })),
         { label: t.voiceCloud, click: () => sendCommand('voiceCloud') },
         { type: 'separator' },
+        { label: t.elevenModel, enabled: false },
+        ...[['eleven_flash_v2_5', t.elevenFast], ['eleven_v3', t.elevenExpressive], ['eleven_v4', t.elevenMost]].map(([id, label]) => ({
+          label, type: 'radio', checked: (cfg.elevenModel || 'eleven_v3') === id, click: () => updateConfig({ elevenModel: id }),
+        })),
+        { type: 'separator' },
         { label: t.voiceDigital, type: 'checkbox', checked: Boolean(cfg.voiceDigital), click: (item) => updateConfig({ voiceDigital: item.checked }) },
         { type: 'separator' },
         { label: t.voiceDebug, type: 'checkbox', checked: Boolean(cfg.voiceDebug), click: (item) => updateConfig({ voiceDebug: item.checked }) },
@@ -963,9 +968,11 @@ function registerIpc() {
   ipcMain.handle('speech:say', async (_e, text) => {
     try {
       const cfg = config.load();
-      const eleven = { key: cfg.apiKeys?.elevenlabs || process.env.ELEVENLABS_API_KEY, voiceId: cfg.elevenVoice };
+      const eleven = { key: cfg.apiKeys?.elevenlabs || process.env.ELEVENLABS_API_KEY, voiceId: cfg.elevenVoice, model: cfg.elevenModel || 'eleven_v3' };
+      const before = speech.voiceError();
       const audio = await speech.say(text, speechLang(), { voice: cfg.voice, digital: cfg.voiceDigital, eleven });
-      return audio ? { ok: true, samples: audio.samples, sampleRate: audio.sampleRate } : { ok: true, samples: null };
+      const voiceError = speech.voiceError() !== before ? speech.voiceError() : undefined; // her expressive voice failed
+      return audio ? { ok: true, samples: audio.samples, sampleRate: audio.sampleRate, voiceError } : { ok: true, samples: null, voiceError };
     } catch (err) {
       return { ok: false, error: err.message };
     }

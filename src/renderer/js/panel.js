@@ -313,6 +313,8 @@ export class Panel {
   // up faster the further behind it is (Claude Code's answer comes in one piece), and glitches once done.
   stream(text, { done = false } = {}) {
     if (!this.current?.chat) return;
+    // her audio tags ([laughs], [sarcastic]…) are for her voice, not to be read
+    text = String(text).replace(/\s*\[(?!\[)[\p{L} ]{2,30}\](?!\])/gu, '').replace(/^\s+/, '');
     this.streamTo = [...text];
     this.streamDone = done;
     // an answer rewritten rather than added to (a reasoning block cut out, an error): from where they part

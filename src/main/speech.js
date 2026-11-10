@@ -64,7 +64,16 @@ const CHOICES = {
 // ElevenLabs (her voice in the cloud): only the text of what she says is sent, never your mic.
 // eleven_flash_v2_5: their fast multilingual model. CAPRI_ELEVEN_URL points elsewhere for tests.
 const ELEVEN_URL = process.env.CAPRI_ELEVEN_URL || 'https://api.elevenlabs.io';
-const ELEVEN_MODEL = 'eleven_flash_v2_5';
+const ELEVEN_MODEL = 'eleven_flash_v2_5'; // the fast one, and where she falls back to
+// her ElevenLabs voices: how each is asked for. Expressive ones understand audio tags ([laughs], [sarcastic]…).
+const ELEVEN_MODELS = {
+  eleven_flash_v2_5: { expressive: false, settings: { stability: 0.3, similarity_boost: 0.8, style: 0.45, use_speaker_boost: true } },
+  eleven_v3: { expressive: true, settings: { stability: 0.5 } },
+  eleven_v4: { expressive: true, settings: null },
+};
+const expressive = (model) => Boolean(ELEVEN_MODELS[model]?.expressive);
+// an audio tag: [laughs], [whispers], [sarcastic]… (not her [[open: …]] tags)
+const AUDIO_TAG = /\[(?!\[)[\p{L} ]{2,30}\](?!\])/gu;
 const ELEVEN_RATE = 24000;
 const DEFAULT_VOICE = 'dora';
 
@@ -342,9 +351,11 @@ const named = (text) => text.replace(/[\p{L}]+/gu, (word) => (HEARD_AS.test(word
 
 // One sentence of hers, out loud: float samples and their rate.
 async function say(text, lang, { voice: name, digital = false, speed = 1, eleven = null } = {}) {
-  const spoken = speakable(text);
-  if (!spoken) return null;
   const choice = choiceOf(name);
+  const tags = CHOICES[choice].cloud && expressive(eleven?.model);
+  // audio tags only for a voice that acts them out; read aloud by any other, so taken out
+  const spoken = speakable(tags ? text : String(text || '').replace(AUDIO_TAG, ' '));
+  if (!spoken || !spoken.replace(AUDIO_TAG, '').trim()) return null;
   if (CHOICES[choice].cloud) {
     const samples = await elevenSay(spoken, lang, eleven || {});
     return { samples: digital ? construct(samples, ELEVEN_RATE) : samples, sampleRate: ELEVEN_RATE };
@@ -358,13 +369,35 @@ async function say(text, lang, { voice: name, digital = false, speed = 1, eleven
 }
 
 // A sentence in her ElevenLabs voice: raw 16-bit PCM at 24 kHz, turned into float samples.
-async function elevenSay(text, lang, { key, voiceId }) {
+let lastVoiceError = '';
+const voiceError = () => lastVoiceError;
+
+async function elevenSay(text, lang, { key, voiceId, model = ELEVEN_MODEL }) {
+  if (model !== ELEVEN_MODEL && ELEVEN_MODELS[model]) {
+    try {
+      return await elevenAsk(text, lang, { key, voiceId, model });
+    } catch (err) {
+      // her expressive voice failed: this sentence in the fast one, and it's said why
+      lastVoiceError = err.message;
+      console.warn('[capri] expressive voice failed, fast one instead:', err.message);
+      return elevenAsk(text.replace(AUDIO_TAG, ' ').replace(/\s+/g, ' ').trim(), lang, { key, voiceId, model: ELEVEN_MODEL });
+    }
+  }
+  return elevenAsk(text, lang, { key, voiceId, model: ELEVEN_MODEL });
+}
+
+async function elevenAsk(text, lang, { key, voiceId, model }) {
   if (!key) throw new Error('falta la clave de ElevenLabs (menú: Su voz → Configurar ElevenLabs)');
   if (!voiceId) throw new Error('falta el ID de la voz de ElevenLabs (menú: Su voz → Configurar ElevenLabs)');
   const res = await fetcher(`${ELEVEN_URL}/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=pcm_${ELEVEN_RATE}`, {
     method: 'POST',
     headers: { 'xi-api-key': key, 'content-type': 'application/json', accept: 'audio/pcm' },
-    body: JSON.stringify({ text, model_id: ELEVEN_MODEL, ...(lang && { language_code: lang }) }),
+    body: JSON.stringify({
+      text,
+      model_id: model,
+      ...(lang && !expressive(model) && { language_code: lang }),
+      ...(ELEVEN_MODELS[model]?.settings && { voice_settings: ELEVEN_MODELS[model].settings }),
+    }),
   });
   if (!res.ok) {
     let why = '';
@@ -415,4 +448,4 @@ function speakable(text) {
     .trim();
 }
 
-module.exports = { init, status, prepare, warm, hear, cloudError, clearCloudError, wav, say, speakable, named, construct, CHOICES, DEFAULT_VOICE, VOICES, KOKORO, CANARY, PARAKEET };
+module.exports = { init, status, prepare, warm, hear, cloudError, clearCloudError, voiceError, expressive, ELEVEN_MODELS, wav, say, speakable, named, construct, CHOICES, DEFAULT_VOICE, VOICES, KOKORO, CANARY, PARAKEET };

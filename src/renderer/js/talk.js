@@ -579,6 +579,13 @@ export class Talk {
     if (!next) return;
     const res = await next.audio;
     if (this.queue[0] !== next) return; // hushed meanwhile
+    // her expressive voice failed (she said it in the fast one): told once in a while
+    if (res?.voiceError && performance.now() - (this.voiceWarnAt || -Infinity) > 10 * 60 * 1000) {
+      this.voiceWarnAt = performance.now();
+      const line = `Mi voz expresiva ha fallado (${res.voiceError}). Uso la rápida.`;
+      if (this.chat.open) this.note(line);
+      else console.warn('[capri]', line);
+    }
     if (!res?.ok || !res.samples?.length) {
       if (res && !res.ok) console.warn('[capri] voice:', res.error);
       this.queue.shift();
