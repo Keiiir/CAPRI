@@ -22,8 +22,10 @@ This document tells how CAPRI grew from the original base to the current version
 14. [Her own menu](#14-her-own-menu)
 15. [Discord](#15-discord)
 16. [Repository, authorship and license](#16-repository-authorship-and-license)
-17. [What's next](#17-whats-next)
-18. [Bug summary](#18-bug-summary)
+17. [Two brains](#17-two-brains)
+18. [Truer to the show](#18-truer-to-the-show)
+19. [What's next](#19-whats-next)
+20. [Bug summary](#20-bug-summary)
 
 ## 1. The starting point
 
@@ -81,7 +83,7 @@ She was also taught to work out what you meant when the transcription comes out 
 
 ## 6. Her brain and personality
 
-Her brain is **gemma3:12b** on Ollama, running locally.
+At first her brain was **gemma3:12b** on Ollama, running locally (now there are two, see chapter 17).
 
 - **The coding-assistant part removed.** The base commented on what a coding assistant was doing; it was changed into a companion that never mentions any of that.
 - **A bug that broke the chat:** while rewriting her personality, a function that built her instructions was deleted by accident and the chat stopped answering. League still worked because it takes a different path, which was a bit misleading. The function was restored from an earlier version.
@@ -90,7 +92,7 @@ Her brain is **gemma3:12b** on Ollama, running locally.
 - **Cheeky and teasing:** her personality was rewritten so she teases you, gets smug and never sounds like an assistant.
 - **No filler notes:** a note under her chat was removed.
 
-**Next step:** two brains. A light one while gaming, so it doesn't take graphics memory from the game, and a smarter one when no game is open, switching automatically. The graphics card has 12 GB, which is the limit for local models, and the game needs it too.
+**Next step:** two brains, a light one while gaming and a smarter one when no game is open. See chapter 17.
 
 ## 7. League of Legends
 
@@ -174,17 +176,43 @@ Along the way: if her brain (Ollama) is asleep when CAPRI opens, she now starts 
 - The license keeps mochiiwuff's required notice and adds mine: anyone using CAPRI must credit both and can't make money from it.
 - The repository and its history contain no personal data or other people's names.
 
-## 17. What's next
+## 17. Two brains
 
-- Check cloud hearing on the real PC.
-- A more expressive voice: ElevenLabs' most expressive model, laughing and teasing when it fits.
-- Two brains: measure how much graphics memory Apex and League use in a real match, try several models and pick a light one for gaming and a smart one for chatting.
+With gemma3:12b loaded and Apex open, it didn't all fit on the graphics card and the game lost FPS. So Capri now has two brains and switches between them on her own.
+
+1. **Measuring the card:** a script of my own measured how much memory Apex and League use in a match. Apex takes about 4 GB and leaves about 3.5–4 GB free; League uses about 3 GB.
+2. **Testing brains:** another script asks several models the same six questions in Spanish (teasing, small talk, good news, a maths problem, an explanation and a down day) and measures how fast they start, how fast they write and how much they take up.
+
+| Model | Speed | Spanish | Maths | Verdict |
+|---|---|---|---|---|
+| gemma4:12b | 99 | Most natural | Right | For chatting |
+| qwen3.5:9b | 93 | Good, but rambles | Right | Second choice |
+| gemma4:e4b | 145 | Good and short | Wrong | For gaming |
+| qwen3.5:4b | 140 | Broken | Wrong | Dropped |
+| gemma3:12b | 72 | Good | Right | Retired: slow and heavy |
+
+3. **Switching on her own:** when a game is in front, she takes the big brain (about 7 GB) off the card and loads the light one (about 3 GB). After you leave the game she waits 5 minutes, so a peek at Discord mid-match doesn't count, and goes back to the big one.
+4. **No thinking out loud:** Gemma 4 reasons in writing before answering and took ages. Now it answers straight away.
+
+In the menu, under AI model, you can turn the switch off or pick another gaming brain.
+
+## 18. Truer to the show
+
+Everything out there about Capri in Edgerunners 2 (reviews, transcripts, her English voice actress) was gathered so she feels like the one in the show and nothing like an assistant.
+
+- **Capricious, like her name (Capricorn):** mischievous, childish, bored fast and changing mood in a second. She laughs at chaos, snaps "shut up!" and sulks if you ignore her.
+- **A friend, not an assistant:** ask her what she is and she answers as a construct, a ghost on a chip made of many minds.
+- **Swears freely** when it fits.
+- **Teasing nicknames**, like the "Blue" she gives D. Sweet ones are still out.
+
+## 19. What's next
+
 - More personality: richer vocabulary, more style and more conversation memory.
 - Discord, part two: hearing the others and answering them.
 - A music player of her own.
 - Minecraft.
 
-## 18. Bug summary
+## 20. Bug summary
 
 | Bug | Cause | Fix |
 |---|---|---|
@@ -203,3 +231,5 @@ Along the way: if her brain (Ollama) is asleep when CAPRI opens, she now starts 
 | Stuck menu | Windows made the window click-through | Ask for clicks every second |
 | Discord showed nothing | Accessibility off in Discord | Open Discord with the special option |
 | Greeted me when I muted | Muting changed my name in the list | Recognise muting separately |
+| Apex lost FPS with Capri open | Her brain and the game didn't fit on the card together | Two brains, switching on their own |
+| Gemma 4 took ages to answer | It thought in writing before replying | Ask it to answer straight away |

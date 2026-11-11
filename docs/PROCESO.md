@@ -22,8 +22,10 @@ Este documento cuenta cómo ha ido creciendo CAPRI desde la base original hasta 
 14. [Su propio menú](#14-su-propio-menú)
 15. [Discord](#15-discord)
 16. [Repositorio, autoría y licencia](#16-repositorio-autoría-y-licencia)
-17. [Lo siguiente](#17-lo-siguiente)
-18. [Resumen de errores](#18-resumen-de-errores)
+17. [Dos cerebros](#17-dos-cerebros)
+18. [Más fiel a la serie](#18-más-fiel-a-la-serie)
+19. [Lo siguiente](#19-lo-siguiente)
+20. [Resumen de errores](#20-resumen-de-errores)
 
 ## 1. El punto de partida
 
@@ -81,7 +83,7 @@ También se le enseñó a interpretar lo que querías decir aunque la transcripc
 
 ## 6. Su cerebro y su personalidad
 
-El cerebro es **gemma3:12b** en Ollama, en local.
+Al principio el cerebro era **gemma3:12b** en Ollama, en local (ahora son dos, ver el capítulo 17).
 
 - **Fuera la parte de asistente de programación.** La base comentaba lo que hacía un asistente de programación; se cambió para que fuera una compañera y no mencionara nada de eso.
 - **Un error que rompió el chat:** al reescribir su personalidad se borró sin querer una función que construía sus instrucciones, y el chat dejó de responder. El LoL seguía funcionando porque usa otro camino, lo que despistó un poco. Se recuperó la función de una versión anterior.
@@ -90,7 +92,7 @@ El cerebro es **gemma3:12b** en Ollama, en local.
 - **Pícara y burlona:** se reescribió su personalidad para que se meta contigo, sea chulita y no suene a asistente.
 - **Sin notas de relleno:** se quitó una nota que aparecía debajo de su chat.
 
-**Siguiente paso:** dos cerebros. Uno ligero mientras juegas, para que no quite memoria de la gráfica al juego, y uno más listo cuando no hay juego abierto, con cambio automático. La gráfica tiene 12 GB, que es el límite para modelos locales, y el juego también los necesita.
+**Siguiente paso:** dos cerebros, uno ligero mientras juegas y uno más listo cuando no hay juego abierto. Está en el capítulo 17.
 
 ## 7. League of Legends
 
@@ -174,17 +176,43 @@ De paso, si su cerebro (Ollama) está dormido al abrir CAPRI, ahora lo arranca e
 - La licencia mantiene el aviso obligatorio de mochiiwuff y añade el mío: quien use CAPRI tiene que dar crédito a los dos y no puede ganar dinero con ella.
 - El repositorio y su historial no contienen datos personales ni nombres de otras personas.
 
-## 17. Lo siguiente
+## 17. Dos cerebros
 
-- Comprobar el oído en la nube en el PC real.
-- Voz más expresiva: el modelo más expresivo de ElevenLabs, risas y sorna cuando toque.
-- Dos cerebros: medir cuánta memoria de la gráfica usan Apex y el LoL en partida, probar varios modelos y elegir uno ligero para jugar y uno listo para charlar.
+Con gemma3:12b cargado y Apex abierto no cabía todo en la gráfica y el juego perdía FPS. Así que Capri tiene ahora dos cerebros y cambia sola entre ellos.
+
+1. **Medir la gráfica:** con un script propio se midió cuánta memoria usan Apex y el LoL en partida. Apex se queda con unos 4 GB y deja unos 3,5–4 GB libres; el LoL usa unos 3 GB.
+2. **Probar cerebros:** otro script les hace a varios modelos las mismas seis preguntas en español (burla, charla, alegría, un problema de cuentas, una explicación y un mensaje de bajón) y mide cuánto tardan, a qué velocidad escriben y cuánto ocupan.
+
+| Modelo | Velocidad | Español | Cuentas | Veredicto |
+|---|---|---|---|---|
+| gemma4:12b | 99 | El más natural | Bien | Para charlar |
+| qwen3.5:9b | 93 | Bien, pero se enrolla | Bien | Segunda opción |
+| gemma4:e4b | 145 | Bien y corto | Mal | Para jugar |
+| qwen3.5:4b | 140 | Roto | Mal | Descartado |
+| gemma3:12b | 72 | Bien | Bien | Jubilado: lento y pesado |
+
+3. **El cambio automático:** cuando hay un juego delante, saca de la gráfica el cerebro grande (unos 7 GB) y carga el ligero (unos 3 GB). Al salir del juego espera 5 minutos, para que mirar Discord a mitad de partida no cuente, y vuelve al grande.
+4. **Sin pensar en voz alta:** Gemma 4 razona por escrito antes de contestar y tardaba mucho. Ahora contesta directamente.
+
+Desde el menú, en Modelo de IA, se puede apagar el cambio o elegir otro cerebro para jugar.
+
+## 18. Más fiel a la serie
+
+Se buscó todo lo que hay sobre Capri en Edgerunners 2 (críticas, transcripciones, la actriz que la dobla en inglés) para que se parezca más a la de la serie y nada a una asistente.
+
+- **Caprichosa, como su nombre (Capricornio):** traviesa, infantil, se aburre rápido y cambia de humor en un segundo. Se ríe del caos, suelta un "¡cállate!" y se enfurruña si la ignoras.
+- **Una amiga, no una asistente:** si le preguntas qué es, contesta como un constructo, un fantasma en un chip hecho de muchas mentes.
+- **Tacos sin cortarse** cuando pegan.
+- **Motes burlones**, como el "Blue" que le pone a D. Los cariñosos siguen fuera.
+
+## 19. Lo siguiente
+
 - Más personalidad: más vocabulario, más estilo y más memoria de la conversación.
 - Discord, segunda parte: que oiga a los demás y les conteste.
 - Reproductor de música propio.
 - Minecraft.
 
-## 18. Resumen de errores
+## 20. Resumen de errores
 
 | Error | Causa | Solución |
 |---|---|---|
@@ -203,3 +231,5 @@ De paso, si su cerebro (Ollama) está dormido al abrir CAPRI, ahora lo arranca e
 | Menú bloqueado | Windows volvía la ventana transparente al ratón | Pedir los clics cada segundo |
 | Discord no mostraba nada | Accesibilidad apagada en Discord | Abrir Discord con la opción especial |
 | Saludaba al silenciarme | El silencio cambiaba el nombre en la lista | Reconocer el silencio aparte |
+| Apex perdía FPS con Capri abierta | El cerebro y el juego no cabían juntos en la gráfica | Dos cerebros con cambio automático |
+| Gemma 4 tardaba mucho en contestar | Pensaba por escrito antes de responder | Pedirle que conteste directamente |
