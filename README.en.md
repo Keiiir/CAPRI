@@ -87,9 +87,18 @@ She has her own voice, designed in ElevenLabs. She also ships with offline voice
 
 ### Her personality
 
-She teases you because she likes you: laughs at your plays and your excuses, gets smug when she's right and plays innocent when she's not. She keeps it short, like someone talking out loud, and never sounds like customer support. When things are serious (you're feeling down, or it's about security) she drops the jokes and talks straight.
+She's the Capri from the show: capricious, mischievous, bored fast and changing mood in a second. She isn't an assistant, she's a friend living in your PC. She teases you because she likes you: laughs at your plays and your excuses, gets smug when she's right, plays innocent when she's not and swears when it fits. She keeps it short, like someone talking out loud. When things are serious (you're feeling down, or it's about security) she drops the jokes and talks straight.
 
 She also keeps notes on what you tell her about yourself and remembers them across conversations. That's stored encrypted.
+
+### Her two brains
+
+She thinks on your PC with Ollama, and has two brains:
+
+- **For chatting, gemma4:12b**, the best Spanish speaker of the ones I tested.
+- **For gaming, gemma4:e4b**, lighter, so the game doesn't lose FPS.
+
+When a game is in front she switches to the light one on her own, and goes back to the big one 5 minutes after you leave. You can turn it off or change it in the menu, under AI model. The full test is in the [process document](docs/PROCESS.md#17-two-brains).
 
 ### Shortcuts
 
@@ -218,7 +227,7 @@ Steps:
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File crear-acceso-directo.ps1
    ```
-4. Open her from the desktop icon. The first time, she helps you set up her brain (installs Ollama if needed and downloads a model, for example `gemma3:12b`) and downloads her offline hearing and voice. From then on, if Ollama is asleep when she starts, she wakes it up.
+4. Open her from the desktop icon. The first time, she helps you set up her brain (installs Ollama if needed and downloads a model, for example `gemma4:12b` and `gemma4:e4b`) and downloads her offline hearing and voice. From then on, if Ollama is asleep when she starts, she wakes it up.
 
 For her ElevenLabs voice: create an account, design or pick a voice, then in her menu go to Su voz → Configurar ElevenLabs and paste your key and voice ID. Don't paste the key anywhere else. If it ever leaks, delete it in ElevenLabs and make a new one.
 
