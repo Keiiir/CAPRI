@@ -85,9 +85,18 @@ Tiene voz propia, diseñada en ElevenLabs. También trae voces que funcionan sin
 
 ### Su forma de ser
 
-Se mete contigo porque le caes bien: se ríe de tus jugadas y de tus excusas, se pone chula cuando acierta y se hace la inocente cuando no. Contesta corto, como alguien que habla en voz alta, y no suelta frases de asistente. Cuando la cosa va en serio (estás de bajón, o es algo de seguridad) deja las bromas y te habla claro.
+Es la Capri de la serie: caprichosa, traviesa, se aburre rápido y cambia de humor en un segundo. No es una asistente, es una amiga que vive en tu PC. Se mete contigo porque le caes bien: se ríe de tus jugadas y de tus excusas, se pone chula cuando acierta, se hace la inocente cuando no y suelta algún taco cuando pega. Contesta corto, como alguien que habla en voz alta. Cuando la cosa va en serio (estás de bajón, o es algo de seguridad) deja las bromas y te habla claro.
 
 También va apuntando cosas que le cuentas sobre ti y se acuerda en otras conversaciones. Eso se guarda cifrado.
+
+### Sus dos cerebros
+
+Piensa en tu PC con Ollama, y tiene dos cerebros:
+
+- **Para charlar, gemma4:12b**, el que mejor habla español de los que probé.
+- **Para jugar, gemma4:e4b**, más ligero, para que el juego no pierda FPS.
+
+Cuando pones un juego delante cambia sola al ligero, y al salir (5 minutos después) vuelve al grande. Se puede apagar o cambiar desde el menú, en Modelo de IA. En el [proceso](docs/PROCESO.md#17-dos-cerebros) está la prueba completa.
 
 ### Atajos
 
@@ -216,7 +225,7 @@ Pasos:
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File crear-acceso-directo.ps1
    ```
-4. Ábrela desde el icono del escritorio. La primera vez te ayuda a preparar el cerebro (instala Ollama si hace falta y descarga un modelo, por ejemplo `gemma3:12b`) y descarga su oído y su voz locales. A partir de ahí, si Ollama está dormido al abrirla, lo despierta ella.
+4. Ábrela desde el icono del escritorio. La primera vez te ayuda a preparar el cerebro (instala Ollama si hace falta y descarga un modelo, por ejemplo `gemma4:12b` y `gemma4:e4b`) y descarga su oído y su voz locales. A partir de ahí, si Ollama está dormido al abrirla, lo despierta ella.
 
 Para su voz de ElevenLabs: crea una cuenta, diseña o elige una voz, y en su menú ve a Su voz → Configurar ElevenLabs para pegar la clave y el ID de la voz. La clave no la pegues en ningún otro sitio. Si se te escapa, bórrala en ElevenLabs y crea otra.
 
