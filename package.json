@@ -77,5 +77,8 @@
   },
   "contributors": [
     "mochiiwuff (base original: capri-desktop, https://github.com/mochiiwuff/capri-desktop)"
-  ]
+  ],
+  "overrides": {
+    "minimatch@>=7.0.0 <11.0.1": "^11.0.8"
+  }
 }
