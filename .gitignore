@@ -16,7 +16,17 @@ datos/
 .vinculo
 discord-prueba.txt
 
-# script de una vez para ordenar GitHub
+# grabaciones y resultados de pruebas: son de tu PC, nunca van al repositorio
+*.wav
+*.webm
+*.mp3
+*-prueba.txt
+*-resultado.md
+.env
+# (los sonidos de la propia Capri, en assets, sí van)
+!assets/**
+
+# scripts de una vez para ordenar GitHub
 github-capri*.ps1
 tools/gpu-*.csv
 tools/cerebros-resultado.md
