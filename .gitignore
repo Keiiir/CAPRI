@@ -17,8 +17,6 @@ datos/
 discord-prueba.txt
 
 # script de una vez para ordenar GitHub
-github-capri.ps1
-github-capri-2.ps1
+github-capri*.ps1
 tools/gpu-*.csv
 tools/cerebros-resultado.md
-github-capri-3.ps1
