@@ -62,18 +62,34 @@
       "src/main/discord-setup.ps1"
     ],
     "win": {
-      "target": "nsis",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "assets/icons/capri.ico"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "license": "LICENSE",
       "runAfterFinish": true,
       "createDesktopShortcut": true,
-      "shortcutName": "CAPRI Desktop",
-      "artifactName": "CAPRI-Setup-${version}.${ext}"
+      "createStartMenuShortcut": true,
+      "shortcutName": "CAPRI",
+      "uninstallDisplayName": "CAPRI",
+      "artifactName": "CAPRI-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
     },
-    "copyright": "Copyright (c) 2026 Keir"
+    "copyright": "Copyright (c) 2026 Keir",
+    "directories": {
+      "output": "dist"
+    },
+    "publish": null
   },
   "contributors": [
     "mochiiwuff (base original: capri-desktop, https://github.com/mochiiwuff/capri-desktop)"
