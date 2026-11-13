@@ -24,8 +24,9 @@ Este documento cuenta cómo ha ido creciendo CAPRI desde la base original hasta 
 16. [Repositorio, autoría y licencia](#16-repositorio-autoría-y-licencia)
 17. [Dos cerebros](#17-dos-cerebros)
 18. [Más fiel a la serie](#18-más-fiel-a-la-serie)
-19. [Lo siguiente](#19-lo-siguiente)
-20. [Resumen de errores](#20-resumen-de-errores)
+19. [Instalador y actualizaciones](#19-instalador-y-actualizaciones)
+20. [Lo siguiente](#20-lo-siguiente)
+21. [Resumen de errores](#21-resumen-de-errores)
 
 ## 1. El punto de partida
 
@@ -205,14 +206,26 @@ Se buscó todo lo que hay sobre Capri en Edgerunners 2 (críticas, transcripcion
 - **Tacos sin cortarse** cuando pegan.
 - **Motes burlones**, como el "Blue" que le pone a D. Los cariñosos siguen fuera.
 
-## 19. Lo siguiente
+## 19. Instalador y actualizaciones
+
+Para que cualquiera pueda usar CAPRI sin saber programar, ahora se instala como una app normal y se actualiza sola.
+
+1. **El instalador.** Se genera con electron-builder, que ya venía en el proyecto. Muestra la licencia para aceptarla (así los créditos salen al instalar), deja elegir carpeta, no pide permisos de administrador y crea los accesos directos y el desinstalador.
+2. **Lo construye GitHub, no mi PC.** Cada vez que publico una release, GitHub Actions crea el instalador a partir del código del repositorio y lo sube a esa release con su huella SHA-256. Así cualquiera puede comprobar que el archivo es el que salió del código, y es imposible que se cuele algo de mi PC. Antes de darlo por bueno revisé qué va dentro: solo el código, las imágenes y los sonidos.
+3. **Sin firmar, a propósito.** Firmar el instalador quitaría el aviso azul de Windows, pero exige verificar una identidad real y el certificado la mostraría a todo el que instale. El manual explica qué hacer con el aviso y cómo comprobar la huella.
+4. **Arreglos para la versión instalada.** El vínculo con el PC se guardaba dentro del paquete de la app, donde no se puede escribir; ahora va con sus ajustes, y sobrevive a las actualizaciones. Su ayudante del primer arranque ofrecía modelos antiguos; ahora ofrece gemma4:12b y, al terminar, descarga también gemma4:e4b para jugar.
+5. **Actualizaciones.** Con electron-updater, la versión instalada mira las Releases al abrirse y cada 6 horas. Si hay versión nueva, Capri lo dice a su manera con dos botones (Actualizar o Luego). Descarga solo lo que cambia, con una barra, y se instala al reiniciarla o la próxima vez que se cierre. Nunca se actualiza sin preguntar, y se puede apagar en su menú. Solo consulta GitHub; no envía nada del usuario.
+6. **Manual de instalación** en los dos idiomas, para alguien que acaba de descubrir el repositorio: qué necesita, descargar, instalar, su cerebro, ElevenLabs, Discord, juegos, comprobar, actualizar y desinstalar.
+7. **Dependencias limpias.** GitHub avisó de un fallo en una librería que solo usan las herramientas de compilación. No afectaba a Capri, pero se forzó su versión corregida y ahora no hay ningún aviso.
+
+## 20. Lo siguiente
 
 - Más personalidad: más vocabulario, más estilo y más memoria de la conversación.
 - Discord, segunda parte: que oiga a los demás y les conteste.
 - Reproductor de música propio.
 - Minecraft.
 
-## 20. Resumen de errores
+## 21. Resumen de errores
 
 | Error | Causa | Solución |
 |---|---|---|
@@ -233,3 +246,6 @@ Se buscó todo lo que hay sobre Capri en Edgerunners 2 (críticas, transcripcion
 | Saludaba al silenciarme | El silencio cambiaba el nombre en la lista | Reconocer el silencio aparte |
 | Apex perdía FPS con Capri abierta | El cerebro y el juego no cabían juntos en la gráfica | Dos cerebros con cambio automático |
 | Gemma 4 tardaba mucho en contestar | Pensaba por escrito antes de responder | Pedirle que conteste directamente |
+| El vínculo con el PC no se guardaba en la versión instalada | Se escribía dentro del paquete de la app | Guardarlo con sus ajustes |
+| Un script de GitHub no creaba un issue | PowerShell 5 rompe las comillas dobles al pasarlas a otro programa | Usar comillas «» en el título |
+| Aviso de seguridad en las dependencias | Una librería vieja en las herramientas de compilación | Forzar su versión corregida |

@@ -1,8 +1,31 @@
+<p align="center">
+  <img src="keir/banner.png" alt="CAPRI" width="100%">
+</p>
+
 # Install guide
 
-Every step to get CAPRI working on your PC, from the download to your first match. Anything marked optional can be skipped: Capri works without it, just with her offline voice and hearing.
+Every step to get CAPRI working on your PC from scratch, from the download to your first match, and how she stays up to date. No coding or command line needed. Anything marked optional can be skipped: Capri works without it, just with her offline voice and hearing.
 
-**[Español](INSTALACION.md)**
+**[Español](INSTALACION.md)** · **[Back to the README](../README.en.md)**
+
+<p align="center">
+  <img src="keir/install-steps.png" alt="Download, install, her brain, talk and update" width="100%">
+</p>
+
+## New to CAPRI?
+
+CAPRI is a companion who lives on your desktop: you call her by name, she answers with her voice and plays with you. By the end of this guide she'll be installed like any other app, with her icon on your desktop, and she'll update herself when a new version comes out.
+
+Allow about 30 minutes, mostly waiting for downloads.
+
+Four words you'll see here:
+
+| Word | What it is |
+|---|---|
+| **Releases** | The part of this repository where each CAPRI version is published with its installer. It's in the right-hand column of the main page. |
+| **Ollama** | A free program that runs her brain on your PC, without sending anything to the internet. She installs it for you. |
+| **Model** | The brain itself: a big file Ollama loads onto your graphics card. CAPRI uses two. |
+| **ElevenLabs** | An optional online service that gives her a more natural voice and helps her understand you better. |
 
 ## Contents
 
@@ -34,7 +57,7 @@ Most of the space is her brain: the two models she uses take about 14 GB. Her of
 ## 2. Download
 
 1. Go to [Releases](https://github.com/Keiiir/CAPRI/releases) and open the latest version.
-2. Under **Assets**, download `CAPRI-Setup-x.y.z.exe`.
+2. Scroll down to **Assets** and download `CAPRI-Setup-x.y.z.exe` (`x.y.z` is the version number, for example `1.1.0`).
 
 **Checking the download (optional).** The installer is built by GitHub from the repository's code, and next to it is `SHA256.txt` with its fingerprint. In PowerShell, in your downloads folder:
 

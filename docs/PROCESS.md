@@ -24,8 +24,9 @@ This document tells how CAPRI grew from the original base to the current version
 16. [Repository, authorship and license](#16-repository-authorship-and-license)
 17. [Two brains](#17-two-brains)
 18. [Truer to the show](#18-truer-to-the-show)
-19. [What's next](#19-whats-next)
-20. [Bug summary](#20-bug-summary)
+19. [Installer and updates](#19-installer-and-updates)
+20. [What's next](#20-whats-next)
+21. [Bug summary](#21-bug-summary)
 
 ## 1. The starting point
 
@@ -205,14 +206,26 @@ Everything out there about Capri in Edgerunners 2 (reviews, transcripts, her Eng
 - **Swears freely** when it fits.
 - **Teasing nicknames**, like the "Blue" she gives D. Sweet ones are still out.
 
-## 19. What's next
+## 19. Installer and updates
+
+So anyone can use CAPRI without knowing how to code, she now installs like a normal app and updates herself.
+
+1. **The installer.** Built with electron-builder, which already came with the project. It shows the license to accept (so the credits appear on install), lets you pick a folder, needs no administrator rights and creates the shortcuts and the uninstaller.
+2. **Built by GitHub, not my PC.** Every time I publish a release, GitHub Actions builds the installer from the repository's code and uploads it to that release with its SHA-256 fingerprint. Anyone can check the file is the one built from the code, and nothing from my PC can slip in. Before calling it good I checked what goes inside: only the code, images and sounds.
+3. **Unsigned, on purpose.** Signing the installer would remove Windows' blue warning, but it requires verifying a real identity and the certificate would show it to everyone who installs. The guide explains what to do about the warning and how to check the fingerprint.
+4. **Fixes for the installed version.** The tie to the PC was saved inside the app package, which can't be written to; it now lives with her settings and survives updates. Her first-start helper offered old models; it now offers gemma4:12b and, when done, also downloads gemma4:e4b for gaming.
+5. **Updates.** With electron-updater, the installed version checks the Releases when it opens and every 6 hours. If there's a new version, Capri says so in her own way with two buttons (Update or Later). It downloads only what changed, with a progress bar, and goes in when you restart her or the next time she closes. It never updates without asking, and can be turned off in her menu. It only asks GitHub; nothing about the user is sent.
+6. **Install guide** in both languages, for someone who just found the repository: what you need, download, install, her brain, ElevenLabs, Discord, games, checking, updating and uninstalling.
+7. **Clean dependencies.** GitHub flagged a flaw in a library used only by the build tools. It didn't affect Capri, but its fixed version was forced and there are no warnings now.
+
+## 20. What's next
 
 - More personality: richer vocabulary, more style and more conversation memory.
 - Discord, part two: hearing the others and answering them.
 - A music player of her own.
 - Minecraft.
 
-## 20. Bug summary
+## 21. Bug summary
 
 | Bug | Cause | Fix |
 |---|---|---|
@@ -233,3 +246,6 @@ Everything out there about Capri in Edgerunners 2 (reviews, transcripts, her Eng
 | Greeted me when I muted | Muting changed my name in the list | Recognise muting separately |
 | Apex lost FPS with Capri open | Her brain and the game didn't fit on the card together | Two brains, switching on their own |
 | Gemma 4 took ages to answer | It thought in writing before replying | Ask it to answer straight away |
+| The tie to the PC wasn't saved in the installed version | It was written inside the app package | Save it with her settings |
+| A GitHub script didn't create an issue | PowerShell 5 breaks double quotes when passing them to another program | Use «» quotes in the title |
+| Security warning in the dependencies | An old library in the build tools | Force its fixed version |

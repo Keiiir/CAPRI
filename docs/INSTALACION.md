@@ -1,8 +1,31 @@
-# Guía de instalación
+<p align="center">
+  <img src="keir/banner.png" alt="CAPRI" width="100%">
+</p>
 
-Todos los pasos para tener CAPRI funcionando en tu PC, de la descarga a la primera partida. Lo marcado como opcional se puede saltar: sin ello Capri funciona igual, solo que con su voz y su oído locales.
+# Manual de instalación
 
-**[English](INSTALL.md)**
+Todos los pasos para tener CAPRI funcionando en tu PC desde cero, de la descarga a la primera partida, y cómo se mantiene actualizada. No hace falta saber programar ni usar la consola. Lo marcado como opcional se puede saltar: sin ello Capri funciona igual, solo que con su voz y su oído locales.
+
+**[English](INSTALL.md)** · **[Volver al README](../README.md)**
+
+<p align="center">
+  <img src="keir/pasos-instalacion.png" alt="Descargar, instalar, su cerebro, hablar y actualizar" width="100%">
+</p>
+
+## Si acabas de descubrir CAPRI
+
+CAPRI es una compañera que vive en tu escritorio: la llamas por su nombre, te contesta con su voz y juega contigo. Al acabar este manual la tendrás instalada como cualquier otra app, con su icono en el escritorio, y se actualizará sola cuando salga una versión nueva.
+
+Calcula unos 30 minutos, casi todos esperando descargas.
+
+Cuatro palabras que salen en el manual:
+
+| Palabra | Qué es |
+|---|---|
+| **Releases** | La sección de este repositorio donde se publica cada versión de CAPRI con su instalador. Está en la columna de la derecha de la página principal. |
+| **Ollama** | Un programa gratuito que hace funcionar su cerebro en tu PC, sin enviar nada a internet. Te lo instala ella. |
+| **Modelo** | El cerebro en sí: un archivo grande que Ollama carga en tu tarjeta gráfica. CAPRI usa dos. |
+| **ElevenLabs** | Un servicio online, opcional, que le da una voz más natural y la ayuda a entenderte mejor. |
 
 ## Contenido
 
@@ -34,7 +57,7 @@ El espacio es casi todo para su cerebro: los dos modelos que usa ocupan unos 14 
 ## 2. Descargar
 
 1. Entra en [Releases](https://github.com/Keiiir/CAPRI/releases) y abre la última versión.
-2. En **Assets**, descarga `CAPRI-Setup-x.y.z.exe`.
+2. Baja hasta **Assets** y descarga `CAPRI-Setup-x.y.z.exe` (las `x.y.z` son el número de versión, por ejemplo `1.1.0`).
 
 **Comprobar la descarga (opcional).** El instalador lo construye GitHub a partir del código del repositorio, y junto a él está `SHA256.txt` con su huella. En PowerShell, en la carpeta de descargas:
 
