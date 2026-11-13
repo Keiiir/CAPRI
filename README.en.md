@@ -8,7 +8,14 @@
 </p>
 
 <p align="center">
-  <a href="README.md">Español</a> · English
+  <a href="docs/INSTALL.md"><img src="docs/keir/button-install.png" alt="Install guide" height="60"></a>
+  <a href="https://github.com/Keiiir/CAPRI/releases/latest"><img src="docs/keir/button-download.png" alt="Download" height="60"></a>
+  <a href="docs/PROCESS.md"><img src="docs/keir/button-process.png" alt="The process" height="60"></a>
+  <a href="README.md"><img src="docs/keir/button-spanish.png" alt="Español" height="60"></a>
+</p>
+
+<p align="center">
+  <img src="docs/keir/at-a-glance.png" alt="Voice, League of Legends, Apex, Discord, two brains and privacy" width="100%">
 </p>
 
 ---
@@ -29,7 +36,7 @@ The whole journey, with what was tried, what broke and how it was fixed, is in *
 
 CAPRI lives on your desktop. She wanders over your windows, sits on your icons, hides in her corner when you don't need her and reacts to what you do. But the whole point of this project is that she's someone to talk to: you call her by name, she answers in her own voice, laughs at your plays, accepts your League match, warns you when you're losing health in Apex and says hi to your friends on Discord.
 
-She isn't an assistant. She won't ask how she can help you. She's cheeky, a bit smug, and on your side.
+She isn't an assistant. She won't ask how she can help you. She's the Capri from the show: capricious, mischievous, a bit smug and on your side.
 
 <p align="center">
   <img src="docs/keir/idle.png" alt="Capri on the desktop" width="380">
@@ -40,19 +47,12 @@ She isn't an assistant. She won't ask how she can help you. She's cheeky, a bit 
 
 ## Contents
 
-- [Talking to her](#talking-to-her)
-- [League of Legends](#league-of-legends)
-- [Apex Legends](#apex-legends)
-- [Discord](#discord)
-- [On the desktop](#on-the-desktop)
-- [Her menu](#her-menu)
-- [Privacy](#privacy)
-- [Install](#install)
-- [Things you can say](#things-you-can-say)
-- [Troubleshooting](#troubleshooting)
-- [How she's built](#how-shes-built)
-- [To do](#to-do)
-- [Credits and license](#credits-and-license)
+| With her | Games and PC | Install and more |
+|---|---|---|
+| [Talking to her](#talking-to-her) | [League of Legends](#league-of-legends) | [Install](#install) |
+| [Things you can say](#things-you-can-say) | [Apex Legends](#apex-legends) | [Troubleshooting](#troubleshooting) |
+| [Her menu](#her-menu) | [Discord](#discord) | [How she's built](#how-shes-built) |
+| [Privacy](#privacy) | [On the desktop](#on-the-desktop) | [To do](#to-do) · [Credits and license](#credits-and-license) |
 
 ## Talking to her
 
@@ -213,6 +213,10 @@ No program is fully safe from malware that's already on your computer. What prot
 ## Install
 
 ### With the installer
+
+<p align="center">
+  <img src="docs/keir/install-steps.png" alt="Download, install, her brain, talk and update" width="100%">
+</p>
 
 The easy way, for most people:
 
