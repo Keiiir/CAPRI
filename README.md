@@ -208,7 +208,21 @@ Ningún programa se libra del todo de un virus que ya esté en tu ordenador. Lo 
 
 ## Instalación
 
-Necesitas:
+### Con el instalador
+
+Para la mayoría, lo más fácil:
+
+1. En [Releases](https://github.com/Keiiir/CAPRI/releases), descarga `CAPRI-Setup-x.y.z.exe` de la última versión.
+2. Ábrelo. Si Windows dice "Windows protegió su PC", pulsa Más información → Ejecutar de todas formas (sale porque el instalador no está firmado con un certificado de pago).
+3. Al abrirse, Capri te guía para preparar su cerebro.
+
+Todos los pasos, de la descarga a tenerla funcionando con ElevenLabs, Discord y los juegos, están en la **[guía de instalación](docs/INSTALACION.md)**.
+
+El instalador lo construye GitHub a partir de este código cada vez que sale una versión, y va acompañado de su huella SHA-256 para que puedas comprobarlo.
+
+### Desde el código
+
+Para quien quiera tocarlo. Necesitas:
 
 - Windows 10 u 11.
 - [Node.js](https://nodejs.org), la versión LTS.
@@ -275,7 +289,7 @@ Y para charlar, lo que quieras.
 
 **Se oye muy alta.** Menú → Su volumen.
 
-**He formateado o cambiado de PC.** Lo cifrado iba con tu Windows anterior, así que empieza de cero. Borra el archivo oculto `.vinculo` de su carpeta y vuelve a poner la clave de ElevenLabs.
+**He formateado o cambiado de PC.** Lo cifrado iba con tu Windows anterior, así que empieza de cero. Borra el archivo oculto `.vinculo` (en su carpeta, o en `%APPDATA%\CAPRI Desktop` si la instalaste con el instalador) y vuelve a poner la clave de ElevenLabs.
 
 ## Cómo está hecha
 
