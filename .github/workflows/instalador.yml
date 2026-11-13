@@ -1,0 +1,65 @@
+# CAPRI — Copyright (c) 2026 Keir.
+# Construye el instalador de Windows en los servidores de GitHub a partir del código del repositorio,
+# y lo sube a la release junto con su huella SHA-256 para que cualquiera pueda comprobarlo.
+#   - Al publicar una release: el .exe y SHA256.txt aparecen en ella solos.
+#   - A mano (Actions > Instalador > Run workflow): queda como descarga de prueba en esa ejecución.
+name: Instalador
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dependencias
+        run: npm ci
+
+      - name: Versión de la release
+        if: github.event_name == 'release'
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+$ ]] && v="$v.0"
+          npm version "$v" --no-git-tag-version --allow-same-version
+
+      - name: Instalador
+        run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Huella SHA-256
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/*.exe | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+            Out-File dist/SHA256.txt -Encoding ascii
+          Get-Content dist/SHA256.txt
+
+      - name: Subir a la release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/*.exe dist/SHA256.txt --clobber
+
+      - name: Descarga de prueba
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: CAPRI-Setup
+          path: |
+            dist/*.exe
+            dist/SHA256.txt
