@@ -53,6 +53,8 @@ contextBridge.exposeInMainWorld('host', {
   installOllama: () => ipcRenderer.invoke('setup:install'),
   startOllama: () => ipcRenderer.invoke('setup:start'),
   pullModel: (name) => ipcRenderer.invoke('setup:pull', name),
+  updateDownload: () => ipcRenderer.invoke('update:download'),
+  updateInstall: () => ipcRenderer.invoke('update:install'),
   cancelSetup: () => ipcRenderer.send('setup:cancel'),
   useProvider: (choice) => ipcRenderer.invoke('setup:use', choice),
   keyPage: (provider) => ipcRenderer.send('setup:keyPage', provider),

@@ -14,6 +14,7 @@ import { CapriMenu } from './capri-menu.js';
 import { DiscordCall } from './discord.js';
 import { Apex } from './apex.js';
 import { Setup } from './setup.js';
+import { Updates } from './updates.js';
 import { Custom } from './custom.js';
 import { Bond, Jealousy } from './bond.js';
 import { Reminders, clock } from './reminders.js';
@@ -268,6 +269,8 @@ async function boot() {
   chat.onSetup = (status) => setup.chat(status);
   chat.onBetterModel = () => setup.better();
   setup.onReady = () => chat.start();
+  // a new version on GitHub, offered by her (updates.js, src/main/updater.js)
+  const updates = new Updates({ guide, panel, host, brain, capri, voice });
   // What she calls you, how she is, your lines, what she remembers (custom.js)
   const custom = new Custom({ guide, host, brain, capri, voice });
   guide.custom = custom;
@@ -751,6 +754,9 @@ async function boot() {
         break;
       case 'talkOpen': // Ctrl+Alt+M, or "Keep talking (mic open)" in her menu
         talk.toggleOpen();
+        break;
+      case 'update': // her updates (updater.js): a new version, its download, ready to go in
+        updates.handle(cmd);
         break;
       case 'voiceCloud': // "Set up ElevenLabs" in her menu
         talk.setupEleven(guide);

@@ -14,6 +14,7 @@ const config = require('./config');
 const { TRAY, LANGS } = require('./labels');
 const { createBridge } = require('./bridge');
 const { startWindowWatch } = require('./windows');
+const updater = require('./updater');
 const llm = require('./llm');
 const ollama = require('./ollama');
 const setup = require('./setup');
@@ -578,6 +579,10 @@ function rebuildTray() {
         : { label: t.hooksOff, click: () => runHooks('install') },
       ...(hookState.installed ? [{ label: t.hooksRemove, click: () => runHooks('uninstall') }] : []),
     ] : []),
+    // her updates (updater.js): from the Releases on GitHub, only offered, never forced
+    { type: 'separator' },
+    { label: `${t.updateCheck} (${updater.version()})`, click: () => updater.check(true) },
+    { label: t.updates, type: 'checkbox', checked: cfg.updates !== false, click: (item) => updateConfig({ updates: item.checked }) },
     { type: 'separator' },
     { label: t.quit, click: () => app.quit() },
   ]);
@@ -883,6 +888,9 @@ function registerIpc() {
   });
   ipcMain.on('capri:hide', () => toggleVisible(false));
   ipcMain.on('capri:quit', () => app.quit());
+  // her updates (updater.js, updates.js): you said yes to the new version, then to restarting
+  ipcMain.handle('update:download', () => updater.download());
+  ipcMain.handle('update:install', () => updater.install());
   // her welcome panel's buttons
   ipcMain.handle('hooks:install', () => runHooks('install', { quiet: true }));
   ipcMain.handle('claude:found', () => fs.existsSync(path.dirname(activeHooks().status().file))); // Claude Code keeps its settings there
@@ -1377,6 +1385,7 @@ function main() {
     lol.init({ onEvent: (event) => overlay?.webContents.send('lol:event', event) });
     if (config.load().discordCall) setDiscordCall(true);
     speech.init({ dir: path.join(app.getPath('userData'), 'speech'), fetch: (url, options) => net.fetch(url, options) });
+    updater.start({ send: (p) => sendCommand('update', p), enabled: () => config.load().updates !== false });
     setTimeout(() => speech.warm(resolveLang(config.load().lang), config.load().voice).catch(() => {}), 8000); // her ears ready before you speak
     // the mic left open: you and her talk on and on, no key per sentence
     if (!globalShortcut.register('Control+Alt+M', () => sendCommand('talkOpen'))) console.warn('[capri] Ctrl+Alt+M is taken');
