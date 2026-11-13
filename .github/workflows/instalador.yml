@@ -1,6 +1,7 @@
 # CAPRI — Copyright (c) 2026 Keir.
 # Construye el instalador de Windows en los servidores de GitHub a partir del código del repositorio,
-# y lo sube a la release junto con su huella SHA-256 para que cualquiera pueda comprobarlo.
+# y lo sube a la release junto con su huella SHA-256 para que cualquiera pueda comprobarlo, y con
+# latest.yml, que es lo que mira Capri para saber que hay versión nueva y actualizarse.
 #   - Al publicar una release: el .exe y SHA256.txt aparecen en ella solos.
 #   - A mano (Actions > Instalador > Run workflow): queda como descarga de prueba en esa ejecución.
 name: Instalador
@@ -53,7 +54,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/*.exe dist/SHA256.txt --clobber
+        run: gh release upload "$GITHUB_REF_NAME" dist/*.exe dist/*.exe.blockmap dist/latest.yml dist/SHA256.txt --clobber
 
       - name: Descarga de prueba
         if: github.event_name == 'workflow_dispatch'
