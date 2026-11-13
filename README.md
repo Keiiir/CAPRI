@@ -202,6 +202,8 @@ Ve tu pantalla, oye tu micro y sabe cosas de ti, así que está hecha para que n
 
 Lo cifrado va con tu cuenta de Windows, así que solo se puede abrir con tu usuario en tu PC. Además, si alguien copia su carpeta a otro ordenador, no arranca. No deja ningún puerto abierto en tu PC, y su ventana va aislada del sistema.
 
+Para saber si hay versión nueva, la versión instalada consulta las Releases de GitHub al abrirse y cada pocas horas. No envía nada tuyo y se puede apagar en su menú.
+
 Lo único que sale de tu PC, y solo si tienes clave de ElevenLabs, es lo que le dices una vez la has llamado (para entenderlo) y lo que ella contesta (para ponerle voz). El cerebro, su nombre, tu pantalla y tus juegos se quedan en tu PC.
 
 Ningún programa se libra del todo de un virus que ya esté en tu ordenador. Lo que más te protege es tener una contraseña fuerte en Windows, el antivirus activo, todo actualizado y nada pirata.
@@ -215,6 +217,7 @@ Para la mayoría, lo más fácil:
 1. En [Releases](https://github.com/Keiiir/CAPRI/releases), descarga `CAPRI-Setup-x.y.z.exe` de la última versión.
 2. Ábrelo. Si Windows dice "Windows protegió su PC", pulsa Más información → Ejecutar de todas formas (sale porque el instalador no está firmado con un certificado de pago).
 3. Al abrirse, Capri te guía para preparar su cerebro.
+4. Cuando salga una versión nueva, te avisa ella y se actualiza con un botón.
 
 Todos los pasos, de la descarga a tenerla funcionando con ElevenLabs, Discord y los juegos, están en la **[guía de instalación](docs/INSTALACION.md)**.
 
