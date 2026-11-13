@@ -127,7 +127,16 @@ Let your friends know she's in the call.
 
 ## 10. Updating
 
-Download the new version's installer and open it. It installs on top and keeps your settings, your keys and what she knows about you.
+Capri checks for a new version by herself when she opens and every few hours. When there is one, she tells you with two buttons:
+
+1. **Update**: downloads the new version with a progress bar.
+2. When it's done, **Restart now** installs it and opens her again. With **When I close**, it goes in the next time you close her.
+
+She never updates without asking, and keeps your settings, your keys and what she knows about you.
+
+Her menu also has **Check for updates**, which shows your version, and **Tell me about new versions**, in case you'd rather turn the notice off. To check, she looks at the GitHub Releases; nothing about you is sent.
+
+You can also update by hand: download the new version's installer and open it, it installs on top.
 
 ## 11. Uninstalling
 

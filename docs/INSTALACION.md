@@ -127,7 +127,16 @@ Avisa a tus amigos de que está en la llamada.
 
 ## 10. Actualizar
 
-Descarga el instalador de la nueva versión y ábrelo. Se instala encima y conserva tus ajustes, tus claves y lo que sabe de ti.
+Capri mira sola si hay versión nueva al abrirla y cada pocas horas. Cuando la hay, te avisa con dos botones:
+
+1. **Actualizar**: descarga la versión nueva con una barra de progreso.
+2. Al terminar, **Reiniciar ahora** la instala y la vuelve a abrir. Con **Al cerrar**, se instala la próxima vez que la cierres.
+
+Nunca se actualiza sin preguntarte, y conserva tus ajustes, tus claves y lo que sabe de ti.
+
+En su menú también tienes **Buscar actualizaciones**, que muestra tu versión, y **Avisarme de versiones nuevas**, por si prefieres apagar el aviso. Para mirarlo, consulta las Releases de GitHub; no envía nada tuyo.
+
+También puedes actualizar a mano: descarga el instalador de la versión nueva y ábrelo, se instala encima.
 
 ## 11. Desinstalar
 
