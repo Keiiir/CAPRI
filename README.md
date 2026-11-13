@@ -8,7 +8,14 @@
 </p>
 
 <p align="center">
-  Español · <a href="README.en.md">English</a>
+  <a href="docs/INSTALACION.md"><img src="docs/keir/boton-manual.png" alt="Manual de instalación" height="60"></a>
+  <a href="https://github.com/Keiiir/CAPRI/releases/latest"><img src="docs/keir/boton-descargar.png" alt="Descargar" height="60"></a>
+  <a href="docs/PROCESO.md"><img src="docs/keir/boton-proceso.png" alt="El proceso" height="60"></a>
+  <a href="README.en.md"><img src="docs/keir/boton-english.png" alt="English" height="60"></a>
+</p>
+
+<p align="center">
+  <img src="docs/keir/vistazo.png" alt="Voz, League of Legends, Apex, Discord, dos cerebros y privacidad" width="100%">
 </p>
 
 ---
@@ -29,7 +36,7 @@ Todo ese camino, con lo que se ha probado, lo que ha fallado y cómo se ha arreg
 
 CAPRI vive en tu escritorio. Se pasea por encima de las ventanas, se sienta en los iconos, se esconde en su rincón cuando no la necesitas y reacciona a lo que haces. Pero la idea de este proyecto es que sea alguien con quien hablar: la llamas por su nombre, te contesta con su voz, se ríe de tus jugadas, te acepta la partida del LoL, te avisa cuando te bajan la vida en Apex y saluda a tus amigos en Discord.
 
-No es un asistente. No te va a preguntar en qué te puede ayudar. Es pícara, un poco chulita y está de tu lado.
+No es un asistente. No te va a preguntar en qué te puede ayudar. Es la Capri de la serie: caprichosa, traviesa, un poco chulita y de tu lado.
 
 <p align="center">
   <img src="docs/keir/idle.png" alt="Capri en el escritorio" width="380">
@@ -38,19 +45,12 @@ No es un asistente. No te va a preguntar en qué te puede ayudar. Es pícara, un
 
 ## Contenido
 
-- [Hablar con ella](#hablar-con-ella)
-- [League of Legends](#league-of-legends)
-- [Apex Legends](#apex-legends)
-- [Discord](#discord)
-- [En el escritorio](#en-el-escritorio)
-- [Su menú](#su-menú)
-- [Privacidad](#privacidad)
-- [Instalación](#instalación)
-- [Qué le puedes decir](#qué-le-puedes-decir)
-- [Si algo falla](#si-algo-falla)
-- [Cómo está hecha](#cómo-está-hecha)
-- [Pendiente](#pendiente)
-- [Créditos y licencia](#créditos-y-licencia)
+| Con ella | Juegos y PC | Para instalar y saber más |
+|---|---|---|
+| [Hablar con ella](#hablar-con-ella) | [League of Legends](#league-of-legends) | [Instalación](#instalación) |
+| [Qué le puedes decir](#qué-le-puedes-decir) | [Apex Legends](#apex-legends) | [Si algo falla](#si-algo-falla) |
+| [Su menú](#su-menú) | [Discord](#discord) | [Cómo está hecha](#cómo-está-hecha) |
+| [Privacidad](#privacidad) | [En el escritorio](#en-el-escritorio) | [Pendiente](#pendiente) · [Créditos y licencia](#créditos-y-licencia) |
 
 ## Hablar con ella
 
@@ -212,6 +212,10 @@ Ningún programa se libra del todo de un virus que ya esté en tu ordenador. Lo 
 
 ### Con el instalador
 
+<p align="center">
+  <img src="docs/keir/pasos-instalacion.png" alt="Descargar, instalar, su cerebro, hablar y actualizar" width="100%">
+</p>
+
 Para la mayoría, lo más fácil:
 
 1. En [Releases](https://github.com/Keiiir/CAPRI/releases), descarga `CAPRI-Setup-x.y.z.exe` de la última versión.
@@ -219,7 +223,7 @@ Para la mayoría, lo más fácil:
 3. Al abrirse, Capri te guía para preparar su cerebro.
 4. Cuando salga una versión nueva, te avisa ella y se actualiza con un botón.
 
-Todos los pasos, de la descarga a tenerla funcionando con ElevenLabs, Discord y los juegos, están en la **[guía de instalación](docs/INSTALACION.md)**.
+Todos los pasos, de la descarga a tenerla funcionando con ElevenLabs, Discord y los juegos, están en el **[manual de instalación](docs/INSTALACION.md)**.
 
 El instalador lo construye GitHub a partir de este código cada vez que sale una versión, y va acompañado de su huella SHA-256 para que puedas comprobarlo.
 
