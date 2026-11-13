@@ -210,7 +210,21 @@ No program is fully safe from malware that's already on your computer. What prot
 
 ## Install
 
-You need:
+### With the installer
+
+The easy way, for most people:
+
+1. In [Releases](https://github.com/Keiiir/CAPRI/releases), download `CAPRI-Setup-x.y.z.exe` from the latest version.
+2. Open it. If Windows says "Windows protected your PC", click More info → Run anyway (it shows because the installer isn't signed with a paid certificate).
+3. Once open, Capri walks you through setting up her brain.
+
+Every step, from the download to having her working with ElevenLabs, Discord and games, is in the **[install guide](docs/INSTALL.md)**.
+
+The installer is built by GitHub from this code every time a version comes out, and comes with its SHA-256 fingerprint so you can check it.
+
+### From the code
+
+For anyone who wants to tinker. You need:
 
 - Windows 10 or 11.
 - [Node.js](https://nodejs.org), the LTS version.
@@ -276,7 +290,7 @@ And for anything else, just talk.
 
 **She's too loud.** Menu → Su volumen.
 
-**I reinstalled Windows or changed PC.** The encrypted data was tied to your old Windows, so she starts fresh. Delete the hidden `.vinculo` file in her folder and add your ElevenLabs key again.
+**I reinstalled Windows or changed PC.** The encrypted data was tied to your old Windows, so she starts fresh. Delete the hidden `.vinculo` file (in her folder, or in `%APPDATA%\CAPRI Desktop` if you used the installer) and add your ElevenLabs key again.
 
 ## How she's built
 
