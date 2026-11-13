@@ -204,6 +204,8 @@ She sees your screen, hears your mic and knows things about you, so she's built 
 
 Encryption is tied to your Windows account, so only your user on your PC can open it. And if someone copies her folder to another computer, she won't start. She leaves no ports open on your PC, and her window is sandboxed from the system.
 
+To know if there's a new version, the installed app checks the GitHub Releases when it opens and every few hours. Nothing about you is sent, and you can turn it off in her menu.
+
 The only things that leave your PC, and only with an ElevenLabs key, are what you say once you've called her (to understand it) and what she answers (to voice it). Her brain, her name, your screen and your games stay on your PC.
 
 No program is fully safe from malware that's already on your computer. What protects you most is a strong Windows password, an active antivirus, everything up to date and nothing pirated.
@@ -217,6 +219,7 @@ The easy way, for most people:
 1. In [Releases](https://github.com/Keiiir/CAPRI/releases), download `CAPRI-Setup-x.y.z.exe` from the latest version.
 2. Open it. If Windows says "Windows protected your PC", click More info → Run anyway (it shows because the installer isn't signed with a paid certificate).
 3. Once open, Capri walks you through setting up her brain.
+4. When a new version comes out, she tells you and updates with one click.
 
 Every step, from the download to having her working with ElevenLabs, Discord and games, is in the **[install guide](docs/INSTALL.md)**.
 
