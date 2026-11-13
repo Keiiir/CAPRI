@@ -112,8 +112,13 @@ export class Setup {
     const name = await this.pickModel();
     if (!name) return false;
     const res = await this.pull(name);
-    if (res.ok) return this.done();
-    return res.error === 'stopped' ? false : this.fail(this.t.pullFailed, res.error);
+    if (!res.ok) return res.error === 'stopped' ? false : this.fail(this.t.pullFailed, res.error);
+    // the big one picked: the light one too, her brain while you play (main.js swaps them)
+    if (name === 'gemma4:12b') {
+      const light = await this.pull('gemma4:e4b');
+      if (!light.ok && light.error === 'stopped') return this.done();
+    }
+    return this.done();
   }
 
   // Ollama installed (with winget, on your click) and awake. True once it answers.

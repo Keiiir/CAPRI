@@ -704,7 +704,9 @@ async function fetchModel(name, onProgress, signal) {
   updateConfig({ provider: 'ollama' });
   await refreshModels();
   const model = chatModels?.find((m) => m === name || m.startsWith(`${name}:`));
-  if (model) updateConfig({ chatModel: model });
+  // the light one fetched after the big one is her brain for games, not the one to chat with
+  if (model === 'gemma4:e4b' && chatBrain() === 'gemma4:12b') updateConfig({ gameModel: model });
+  else if (model) updateConfig({ chatModel: model });
   return model;
 }
 
@@ -1317,8 +1319,9 @@ function main() {
   if (process.platform === 'win32') app.setAppUserModelId('capri.desktop');
 
   app.whenReady().then(() => {
-    // tied to this PC: a copy of her folder from another one doesn't start
-    if (vault.bind(ROOT) === 'other') {
+    // tied to this PC: a copy of her folder from another one doesn't start (installed, the mark lives
+    // with her settings, since her program folder is replaced on every update)
+    if (vault.bind(app.isPackaged ? app.getPath('userData') : ROOT) === 'other') {
       dialog.showErrorBox('CAPRI', 'Esta copia de CAPRI pertenece a otro PC y no se puede usar aquí.\n\nCAPRI de Keir.');
       app.exit(1);
       return;

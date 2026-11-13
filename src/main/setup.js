@@ -16,8 +16,8 @@ const WIN = process.platform === 'win32';
 
 // The models she offers for her chat, with what they weigh (as Ollama lists them)
 const MODELS = [
-  { name: 'gemma3:4b', bytes: 3.3e9 }, // better in languages other than English
-  { name: 'llama3.2', bytes: 2.0e9 },  // lighter
+  { name: 'gemma4:12b', bytes: 7.7e9 }, // the one to chat with: talks and thinks best
+  { name: 'gemma4:e4b', bytes: 6.6e9 }, // lighter: small PCs, and her brain while you play
 ];
 
 // Where to get a key, by provider (llm.js)
