@@ -12,6 +12,10 @@ CAPRI es el proyecto de Keir: una compañera de escritorio que te oye, te habla 
 - League of Legends: aceptar la partida, banear y pickear por voz.
 - Apex Legends: lee tu vida y tu escudo, te avisa cuando bajan y se sienta en el HUD.
 - Reacciones y animaciones nuevas, sentarse en los iconos del escritorio y su rincón.
+- Discord: sabe quién está en tu llamada, saluda a cada uno y habla por tu micro.
+- Dos cerebros en tu PC: uno para charlar y otro ligero mientras juegas.
+- Seguridad: claves y memoria cifradas con tu cuenta de Windows y vinculada a tu PC.
+- Su propio menú, el instalador y las actualizaciones.
 - Lanzador único con el icono de CAPRI.
 
 ## Créditos a mochiiwuff
