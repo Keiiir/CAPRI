@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="keir/banner.png" alt="CAPRI" width="100%">
+  <img src="keir/banner.jpg" alt="CAPRI" width="100%">
 </p>
 
 # Manual de instalación
