@@ -20,13 +20,13 @@
 
 ---
 
-## A personal project
+## A personal project, no corpos
 
 CAPRI is a personal project: I'm building it to learn and to have fun while I make my own Capri. No corpo behind it, just a choom with a PC.
 
 So keep one thing in mind: her voice and her reasoning aren't on the level of other Capris. I'm a cybersecurity student (a netrunner in training, let's say) and, in something that listens to your mic, sees your screen and knows things about you, what matters most to me is security and privacy. That's why her brain runs locally, on your own PC, without depending on the cloud. The exception, for now, is the ElevenLabs voice and hearing, which are optional and which I still need to review.
 
-## Why another Capri
+## Why another Capri, choom
 
 I know making a Capri isn't anything new; there are plenty of them floating around the Net lately. But I wanted to make my own, my way and in my style. I built on the work of people like mochiiwuff, who made the visual base and the animations, and from there I kept building my Capri: one that talks, understands me, plays with me and has a personality of her own. It's been a process where I've learned a lot, and I keep learning with everything I add to her.
 
@@ -45,35 +45,16 @@ She isn't an assistant. She won't ask how she can help you. She's the Capri from
 
 > CAPRI talks in Spanish by default, so the screenshots and examples below are in Spanish. Her language can be changed in her settings.
 
-## Night City slang
-
-Around here we talk like in Night City. If a word sounds like gibberish:
-
-| Word | What it means |
-|---|---|
-| **choom** / **chooms** | Friend, buddy. You, basically. |
-| **preem** | Top-notch, great. |
-| **nova** | Cool. |
-| **gonk** | Idiot. What Capri calls you when you mess up. |
-| **eddies** | Money. |
-| **chrome** | Implants and tech. |
-| **flatline** | To die. If you're *flatlined*, you're dead. |
-| **netrunner** | Someone who dives into the Net and its systems. |
-| **corpo** | Corporation people. Nobody wants a corpo holding their data. |
-| **ripperdoc** | The doctor who fixes your chrome. |
-| **ICE** | A system's defences. |
-
 ## Contents
 
 | With her | Games and PC | Install and more |
 |---|---|---|
-| [Talking to her](#talking-to-her) | [League of Legends](#league-of-legends) | [Install](#install) |
-| [Things you can say](#things-you-can-say) | [Apex Legends](#apex-legends) | [Troubleshooting](#troubleshooting) |
-| [Her menu](#her-menu) | [Discord](#discord) | [How she's built](#how-shes-built) |
-| [Privacy](#privacy) | [On the desktop](#on-the-desktop) | [To do](#to-do) · [Credits and license](#credits-and-license) |
-| [Night City slang](#night-city-slang) | | |
+| [Talking to her](#talk-to-her-choom) | [League of Legends](#league-of-legends-your-choom-in-the-draft) | [Install](#install-your-capri-in-two-clicks) |
+| [Things you can say](#things-you-can-say-choom) | [Apex Legends](#apex-legends-dont-get-flatlined) | [Troubleshooting](#when-something-short-circuits) |
+| [Her menu](#her-menu) | [Discord](#discord-capri-with-your-chooms) | [How she's built](#how-shes-built-her-chrome-inside) |
+| [Privacy](#privacy-no-corpo-pokes-around) | [On the desktop](#on-the-desktop-her-turf) | [To do](#to-do) · [Credits and license](#credits-and-license) |
 
-## Talking to her
+## Talk to her, choom
 
 ### "Oye Capri"
 
@@ -110,7 +91,7 @@ She's the Capri from the show: capricious, mischievous, bored fast and changing 
 
 She also keeps notes on what you tell her about yourself and remembers them across conversations. That's stored encrypted.
 
-### Her two brains
+### Her two brains, zero eddies on the cloud
 
 She thinks on your PC with Ollama, and has two brains:
 
@@ -129,7 +110,7 @@ When a game is in front she switches to the light one on her own, and goes back 
 | `Ctrl+Alt+M` | Open mic: keep talking until you press it again. |
 | `Ctrl+Alt+C` | Hide or show her. |
 
-## League of Legends
+## League of Legends: your choom in the draft
 
 CAPRI talks to the League client through the local connection the client itself opens on your PC. She doesn't touch the game or read its memory: she does what you'd do with the mouse. No hacks, choom.
 
@@ -154,7 +135,7 @@ Every moment gets its own scene:
 </p>
 <p align="center"><sub>Match accepted · Ban · Pick locked in</sub></p>
 
-## Apex Legends
+## Apex Legends: don't get flatlined
 
 While you play Apex she watches the bottom-left corner of the screen, where your health and shield are.
 
@@ -168,7 +149,7 @@ She sits on top of your HUD. Say "me disparan" or "apártate" (I'm being shot / 
 
 She switches on by herself when she spots Apex, including when it's launched from the EA app. If she misses it, say "modo Apex".
 
-## Discord
+## Discord: Capri with your chooms
 
 CAPRI can join your Discord calls and talk through your mic.
 
@@ -190,7 +171,7 @@ Under "Su volumen" in her menu you can set separately how loud she is for you an
 
 If you use this, let your chooms know she's in the call.
 
-## On the desktop
+## On the desktop: her turf
 
 She walks around, teleports, peeks in from the edges and sits on windows and desktop icons. You can ask her to sit on a specific one ("siéntate en la papelera", sit on the recycle bin). She has a corner, left or right, where she stays out of your way.
 
@@ -209,7 +190,7 @@ Right-click her and she opens her own menu:
 
 From the main menu you pick her voice, her volume, her brain, whether she listens for "Oye Capri", whether she uses cloud hearing, whether she joins your Discord calls, reminders, and a few things to make her yours.
 
-## Privacy
+## Privacy: no corpo pokes around
 
 She sees your screen, hears your mic and knows things about you, so she's built so none of that ends up in some corpo's hands.
 
@@ -231,7 +212,7 @@ The only things that leave your PC, and only with an ElevenLabs key, are what yo
 
 No program is fully safe from malware that's already on your computer. Your best ICE: a strong Windows password, an active antivirus, everything up to date and nothing pirated.
 
-## Install
+## Install: your Capri in two clicks
 
 ### With the installer
 
@@ -282,7 +263,7 @@ For Discord:
 5. In her menu, turn on "Discord: Capri en tus llamadas".
 6. Quit Discord completely (tray icon → Quit) and open it again.
 
-## Things you can say
+## Things you can say, choom
 
 | To | Say |
 |---|---|
@@ -302,7 +283,7 @@ For Discord:
 
 And for anything else, just talk, choom.
 
-## Troubleshooting
+## When something short-circuits
 
 Before you call a ripperdoc, check here.
 
@@ -322,7 +303,7 @@ Before you call a ripperdoc, check here.
 
 **I reinstalled Windows or changed PC.** The encrypted data was tied to your old Windows, so she starts fresh. Delete the hidden `.vinculo` file (in her folder, or in `%APPDATA%\CAPRI Desktop` if you used the installer) and add your ElevenLabs key again.
 
-## How she's built
+## How she's built: her chrome inside
 
 She's an [Electron](https://www.electronjs.org) app in two parts: the main process, which talks to Windows, the games and the voice engines, and a transparent window covering the screen, which is where she lives.
 
