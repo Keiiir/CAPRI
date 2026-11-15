@@ -20,13 +20,13 @@
 
 ---
 
-## Un proyecto personal, sin corpos
+## Un proyecto personal
 
 CAPRI es un proyecto personal: lo hago para aprender y para pasármelo bien mientras creo a mi Capri. Ninguna corpo detrás, solo un choom con su PC.
 
 Por eso, una cosa a tener en cuenta: su voz y su razonamiento no están al nivel de otras Capris. Soy estudiante de ciberseguridad (netrunner en prácticas, digamos) y, en algo que escucha tu micro, ve tu pantalla y sabe cosas de ti, lo que más me importa es la seguridad y la privacidad. Así que su cerebro funciona en local, en tu propio PC, sin depender de la nube. La excepción, de momento, son la voz y el oído de ElevenLabs, que son opcionales y que tengo pendiente de revisar.
 
-## Por qué otra Capri, choom
+## Por qué otra Capri
 
 Sé que hacer una Capri no es nada nuevo; últimamente hay muchas rondando por la Red. Pero quería hacer la mía, a mi manera y con mi estilo. Me he apoyado en el trabajo de gente como mochiiwuff, que hizo la base visual y las animaciones, y a partir de ahí he ido construyendo mi Capri: que hable, que me entienda, que juegue conmigo y que tenga su propia personalidad. Ha sido un proceso en el que he aprendido muchísimo, y sigo aprendiendo con cada cosa que le añado.
 
@@ -47,12 +47,12 @@ No es un asistente. No te va a preguntar en qué te puede ayudar. Es la Capri de
 
 | Con ella | Juegos y PC | Para instalar y saber más |
 |---|---|---|
-| [Hablar con ella](#habla-con-ella-choom) | [League of Legends](#league-of-legends-tu-choom-en-el-draft) | [Instalación](#instalación-tu-capri-en-dos-clics) |
-| [Qué le puedes decir](#qué-le-puedes-decir-choom) | [Apex Legends](#apex-legends-que-no-te-flatlineen) | [Si algo falla](#si-algo-hace-cortocircuito) |
-| [Su menú](#su-menú) | [Discord](#discord-capri-con-tus-chooms) | [Cómo está hecha](#cómo-está-hecha-su-chrome-por-dentro) |
-| [Privacidad](#privacidad-ninguna-corpo-mete-las-narices) | [En el escritorio](#en-el-escritorio-su-barrio) | [Pendiente](#pendiente) · [Créditos y licencia](#créditos-y-licencia) |
+| [Hablar con ella](#hablar-con-ella) | [League of Legends](#league-of-legends) | [Instalación](#instalación-tu-capri-en-dos-clics) |
+| [Qué le puedes decir](#qué-le-puedes-decir) | [Apex Legends](#apex-legends) | [Si algo falla](#si-algo-falla) |
+| [Su menú](#su-menú) | [Discord](#discord) | [Cómo está hecha](#cómo-está-hecha-su-chrome-por-dentro) |
+| [Privacidad](#privacidad-ninguna-corpo-mete-las-narices) | [En el escritorio](#en-el-escritorio) | [Pendiente](#pendiente) · [Créditos y licencia](#créditos-y-licencia) |
 
-## Habla con ella, choom
+## Hablar con ella
 
 ### "Oye Capri"
 
@@ -108,7 +108,7 @@ Cuando pones un juego delante cambia sola al ligero, y al salir (5 minutos despu
 | `Ctrl+Alt+M` | Micro abierto, conversación seguida hasta que lo vuelvas a pulsar. |
 | `Ctrl+Alt+C` | Ocultarla o sacarla. |
 
-## League of Legends: tu choom en el draft
+## League of Legends
 
 CAPRI habla con el cliente de LoL a través de la conexión local que abre el propio cliente. No toca el juego ni lee la memoria: hace lo mismo que harías tú con el ratón. Nada de hacks, choom.
 
@@ -133,7 +133,7 @@ Y cada momento tiene su escena:
 </p>
 <p align="center"><sub>Partida aceptada · Baneo · Pick fijado</sub></p>
 
-## Apex Legends: que no te flatlineen
+## Apex Legends
 
 Cuando juegas a Apex mira la esquina de abajo a la izquierda, donde están la vida y el escudo.
 
@@ -147,7 +147,7 @@ Se sienta encima del HUD. Si le dices "me disparan" o "apártate", se quita un r
 
 Se activa sola al detectar Apex, también si lo abres desde la app de EA. Si no lo pilla, dile "modo Apex".
 
-## Discord: Capri con tus chooms
+## Discord
 
 CAPRI puede estar en tus llamadas de Discord, hablando por tu micro.
 
@@ -169,7 +169,7 @@ En el menú, en "Su volumen", puedes ajustar por separado cómo la oyes tú y c�
 
 Si lo usas, avisa a tus chooms de que está en la llamada.
 
-## En el escritorio: su barrio
+## En el escritorio
 
 Anda por el escritorio, se teletransporta, se asoma por los bordes y se sienta encima de las ventanas y de los iconos. Le puedes pedir que se siente en uno concreto ("siéntate en la papelera"). Tiene un rincón, a la derecha o a la izquierda, para quedarse sin taparte nada.
 
@@ -261,7 +261,7 @@ Para Discord:
 5. En su menú, activa "Discord: Capri en tus llamadas".
 6. Cierra Discord del todo (icono junto al reloj → Salir) y vuelve a abrirlo.
 
-## Qué le puedes decir, choom
+## Qué le puedes decir
 
 | Para | Dile |
 |---|---|
@@ -282,7 +282,7 @@ Para Discord:
 
 Y para charlar, lo que quieras, choom.
 
-## Si algo hace cortocircuito
+## Si algo falla
 
 Antes de llamar a un ripperdoc, mira aquí.
 
