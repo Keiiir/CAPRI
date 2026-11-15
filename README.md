@@ -4,7 +4,7 @@
 
 <p align="center">
   Una compañera de escritorio que te oye, te habla, juega contigo y vive en tu PC.<br>
-  Hecha por Keir.
+  Hecha por Keir, para los chooms.
 </p>
 
 <p align="center">
@@ -22,26 +22,44 @@
 
 ## Un proyecto personal
 
-CAPRI es un proyecto personal: lo hago para aprender y para pasármelo bien mientras creo a mi Capri.
+CAPRI es un proyecto personal: lo hago para aprender y para pasármelo bien mientras creo a mi Capri. Ninguna corpo detrás, solo un choom con su PC.
 
-Por eso, una cosa a tener en cuenta: su voz y su razonamiento no están al nivel de otras Capris. Soy estudiante de ciberseguridad y, en algo que escucha tu micro, ve tu pantalla y sabe cosas de ti, lo que más me importa es la seguridad y la privacidad. Así que su cerebro funciona en local, en tu propio PC, sin depender de la nube. La excepción, de momento, son la voz y el oído de ElevenLabs, que son opcionales y que tengo pendiente de revisar.
+Por eso, una cosa a tener en cuenta: su voz y su razonamiento no están al nivel de otras Capris. Soy estudiante de ciberseguridad (netrunner en prácticas, digamos) y, en algo que escucha tu micro, ve tu pantalla y sabe cosas de ti, lo que más me importa es la seguridad y la privacidad. Así que su cerebro funciona en local, en tu propio PC, sin depender de la nube. La excepción, de momento, son la voz y el oído de ElevenLabs, que son opcionales y que tengo pendiente de revisar.
 
 ## Por qué otra Capri
 
-Sé que hacer una Capri no es nada nuevo; últimamente hay muchas por internet. Pero quería hacer la mía, a mi manera y con mi estilo. Me he apoyado en el trabajo de gente como mochiiwuff, que hizo la base visual y las animaciones, y a partir de ahí he ido construyendo mi Capri: que hable, que me entienda, que juegue conmigo y que tenga su propia personalidad. Ha sido un proceso en el que he aprendido muchísimo, y sigo aprendiendo con cada cosa que le añado.
+Sé que hacer una Capri no es nada nuevo; últimamente hay muchas rondando por la Red. Pero quería hacer la mía, a mi manera y con mi estilo. Me he apoyado en el trabajo de gente como mochiiwuff, que hizo la base visual y las animaciones, y a partir de ahí he ido construyendo mi Capri: que hable, que me entienda, que juegue conmigo y que tenga su propia personalidad. Ha sido un proceso en el que he aprendido muchísimo, y sigo aprendiendo con cada cosa que le añado.
 
 Todo ese camino, con lo que se ha probado, lo que ha fallado y cómo se ha arreglado, está en **[El proceso de CAPRI](docs/PROCESO.md)**.
 
 ---
 
-CAPRI vive en tu escritorio. Se pasea por encima de las ventanas, se sienta en los iconos, se esconde en su rincón cuando no la necesitas y reacciona a lo que haces. Pero la idea de este proyecto es que sea alguien con quien hablar: la llamas por su nombre, te contesta con su voz, se ríe de tus jugadas, te acepta la partida del LoL, te avisa cuando te bajan la vida en Apex y saluda a tus amigos en Discord.
+CAPRI vive en tu escritorio. Se pasea por encima de las ventanas, se sienta en los iconos, se esconde en su rincón cuando no la necesitas y reacciona a lo que haces. Pero la idea de este proyecto es que sea alguien con quien hablar: la llamas por su nombre, te contesta con su voz, se ríe de tus jugadas, te acepta la partida del LoL, te avisa cuando te bajan la vida en Apex y saluda a tus chooms en Discord.
 
-No es un asistente. No te va a preguntar en qué te puede ayudar. Es la Capri de la serie: caprichosa, traviesa, un poco chulita y de tu lado.
+No es un asistente. No te va a preguntar en qué te puede ayudar. Es la Capri de la serie: caprichosa, traviesa, un poco chulita y de tu lado. Y si haces el gonk, te lo va a decir.
 
 <p align="center">
   <img src="docs/keir/idle.png" alt="Capri en el escritorio" width="380">
   <img src="docs/keir/chat.png" alt="Capri contestando por voz" width="380">
 </p>
+
+## Jerga de Night City
+
+Por aquí se habla como en Night City. Si alguna palabra te suena a chino:
+
+| Palabra | Qué significa |
+|---|---|
+| **choom** / **chooms** | Amigo, colega. Tú, vaya. |
+| **preem** | De primera, genial. |
+| **nova** | Guay. |
+| **gonk** | Idiota. Lo que te llama Capri cuando la lías. |
+| **eddies** | Dinero. |
+| **chrome** | Implantes y tecnología. |
+| **flatline** | Palmarla. Si estás *flatlined*, estás muerto. |
+| **netrunner** | Quien se mete en la Red y en los sistemas. |
+| **corpo** | La gente de las corporaciones. Nadie quiere que una corpo tenga sus datos. |
+| **ripperdoc** | El médico que te arregla el chrome. |
+| **ICE** | Las defensas de un sistema. |
 
 ## Contenido
 
@@ -51,6 +69,7 @@ No es un asistente. No te va a preguntar en qué te puede ayudar. Es la Capri de
 | [Qué le puedes decir](#qué-le-puedes-decir) | [Apex Legends](#apex-legends) | [Si algo falla](#si-algo-falla) |
 | [Su menú](#su-menú) | [Discord](#discord) | [Cómo está hecha](#cómo-está-hecha) |
 | [Privacidad](#privacidad) | [En el escritorio](#en-el-escritorio) | [Pendiente](#pendiente) · [Créditos y licencia](#créditos-y-licencia) |
+| [Jerga de Night City](#jerga-de-night-city) | | |
 
 ## Hablar con ella
 
@@ -85,7 +104,7 @@ Tiene voz propia, diseñada en ElevenLabs. También trae voces que funcionan sin
 
 ### Su forma de ser
 
-Es la Capri de la serie: caprichosa, traviesa, se aburre rápido y cambia de humor en un segundo. No es una asistente, es una amiga que vive en tu PC. Se mete contigo porque le caes bien: se ríe de tus jugadas y de tus excusas, se pone chula cuando acierta, se hace la inocente cuando no y suelta algún taco cuando pega. Contesta corto, como alguien que habla en voz alta. Cuando la cosa va en serio (estás de bajón, o es algo de seguridad) deja las bromas y te habla claro.
+Es la Capri de la serie: caprichosa, traviesa, se aburre rápido y cambia de humor en un segundo. No es una asistente, es una amiga que vive en tu PC. Se mete contigo porque le caes bien: se ríe de tus jugadas y de tus excusas, se pone chula cuando acierta, se hace la inocente cuando no y suelta algún taco cuando pega. Si te llama gonk, probablemente te lo has ganado. Contesta corto, como alguien que habla en voz alta. Cuando la cosa va en serio (estás de bajón, o es algo de seguridad) deja las bromas y te habla claro.
 
 También va apuntando cosas que le cuentas sobre ti y se acuerda en otras conversaciones. Eso se guarda cifrado.
 
@@ -95,6 +114,8 @@ Piensa en tu PC con Ollama, y tiene dos cerebros:
 
 - **Para charlar, gemma4:12b**, el que mejor habla español de los que probé.
 - **Para jugar, gemma4:e4b**, más ligero, para que el juego no pierda FPS.
+
+Todo en tu chrome, sin gastar ni un eddie en la nube.
 
 Cuando pones un juego delante cambia sola al ligero, y al salir (5 minutos después) vuelve al grande. Se puede apagar o cambiar desde el menú, en Modelo de IA. En el [proceso](docs/PROCESO.md#17-dos-cerebros) está la prueba completa.
 
@@ -108,7 +129,7 @@ Cuando pones un juego delante cambia sola al ligero, y al salir (5 minutos despu
 
 ## League of Legends
 
-CAPRI habla con el cliente de LoL a través de la conexión local que abre el propio cliente. No toca el juego ni lee la memoria: hace lo mismo que harías tú con el ratón.
+CAPRI habla con el cliente de LoL a través de la conexión local que abre el propio cliente. No toca el juego ni lee la memoria: hace lo mismo que harías tú con el ratón. Nada de hacks, choom.
 
 Le puedes decir cosas como:
 
@@ -135,7 +156,7 @@ Y cada momento tiene su escena:
 
 Cuando juegas a Apex mira la esquina de abajo a la izquierda, donde están la vida y el escudo.
 
-Solo mira las barras, sin leer números ni texto, así que da igual la resolución o el tamaño del HUD. Te avisa únicamente cuando de verdad te bajan la vida o el escudo, sea por disparos o por la tormenta, y antes de avisar espera a que la lectura sea estable para no saltar por un destello. También te dice cuando estás muy bajo, cuando te has curado del todo y cuando mejoras de escudo (blanco, azul, morado, dorado o rojo).
+Solo mira las barras, sin leer números ni texto, así que da igual la resolución o el tamaño del HUD. Te avisa únicamente cuando de verdad te bajan la vida o el escudo, sea por disparos o por la tormenta, y antes de avisar espera a que la lectura sea estable para no saltar por un destello. También te dice cuando estás muy bajo, cuando te has curado del todo y cuando mejoras de escudo (blanco, azul, morado, dorado o rojo). La idea es que no acabes flatlined sin enterarte.
 
 Se sienta encima del HUD. Si le dices "me disparan" o "apártate", se quita un rato. Mientras está mirando la pantalla se oculta de las capturas para no leerse a sí misma.
 
@@ -165,7 +186,7 @@ Su voz llega a la llamada con VB-CABLE, un micro virtual gratuito. Tu voz y la s
 
 En el menú, en "Su volumen", puedes ajustar por separado cómo la oyes tú y cómo la oyen en la llamada (por defecto al 60 %).
 
-Si lo usas, avisa a tus amigos de que está en la llamada.
+Si lo usas, avisa a tus chooms de que está en la llamada.
 
 ## En el escritorio
 
@@ -188,7 +209,7 @@ Desde el menú principal se elige su voz, su volumen, su cerebro, si escucha "Oy
 
 ## Privacidad
 
-Ve tu pantalla, oye tu micro y sabe cosas de ti, así que está hecha para que nada de eso se quede por ahí.
+Ve tu pantalla, oye tu micro y sabe cosas de ti, así que está hecha para que nada de eso acabe en manos de ninguna corpo.
 
 | Qué | Cómo se guarda |
 |---|---|
@@ -206,7 +227,7 @@ Para saber si hay versión nueva, la versión instalada consulta las Releases de
 
 Lo único que sale de tu PC, y solo si tienes clave de ElevenLabs, es lo que le dices una vez la has llamado (para entenderlo) y lo que ella contesta (para ponerle voz). El cerebro, su nombre, tu pantalla y tus juegos se quedan en tu PC.
 
-Ningún programa se libra del todo de un virus que ya esté en tu ordenador. Lo que más te protege es tener una contraseña fuerte en Windows, el antivirus activo, todo actualizado y nada pirata.
+Ningún programa se libra del todo de un virus que ya esté en tu ordenador. Tu mejor ICE: una contraseña fuerte en Windows, el antivirus activo, todo actualizado y nada pirata.
 
 ## Instalación
 
@@ -216,7 +237,7 @@ Ningún programa se libra del todo de un virus que ya esté en tu ordenador. Lo 
   <img src="docs/keir/pasos-instalacion.png" alt="Descargar, instalar, su cerebro, hablar y actualizar" width="100%">
 </p>
 
-Para la mayoría, lo más fácil:
+Para la mayoría de chooms, lo más fácil:
 
 1. En [Releases](https://github.com/Keiiir/CAPRI/releases), descarga `CAPRI-Setup-x.y.z.exe` de la última versión.
 2. Ábrelo. Si Windows dice "Windows protegió su PC", pulsa Más información → Ejecutar de todas formas (sale porque el instalador no está firmado con un certificado de pago).
@@ -229,7 +250,7 @@ El instalador lo construye GitHub a partir de este código cada vez que sale una
 
 ### Desde el código
 
-Para quien quiera tocarlo. Necesitas:
+Para los netrunners que quieran meterle mano al código. Necesitas:
 
 - Windows 10 u 11.
 - [Node.js](https://nodejs.org), la versión LTS.
@@ -278,9 +299,11 @@ Para Discord:
 | Captura | "Haz una captura de pantalla" |
 | Buscar un archivo | "Busca mi PDF de redes" |
 
-Y para charlar, lo que quieras.
+Y para charlar, lo que quieras, choom.
 
 ## Si algo falla
+
+Antes de llamar a un ripperdoc, mira aquí.
 
 **Dice que necesita una IA o que Ollama está dormido.** Pulsa "En mi PC" en el aviso o abre Ollama desde el menú Inicio.
 
