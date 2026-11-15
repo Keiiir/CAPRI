@@ -181,4 +181,4 @@ También puedes actualizar a mano: descarga el instalador de la versión nueva y
 
 **Dice que esta copia pertenece a otro PC.** Capri queda vinculada al PC donde se abre por primera vez. Si has formateado o cambiado de PC, borra el archivo oculto `.vinculo` de `%APPDATA%\CAPRI Desktop` y vuelve a poner tu clave de ElevenLabs.
 
-**Discord.** Mira la sección ["Si algo hace cortocircuito" del README](../README.md#si-algo-hace-cortocircuito).
+**Discord.** Mira la sección ["Si algo falla" del README](../README.md#si-algo-falla).

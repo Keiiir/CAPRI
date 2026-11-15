@@ -181,4 +181,4 @@ You can also update by hand: download the new version's installer and open it, i
 
 **She says this copy belongs to another PC.** Capri is tied to the PC where she's first opened. If you've reinstalled Windows or changed PCs, delete the hidden `.vinculo` file in `%APPDATA%\CAPRI Desktop` and add your ElevenLabs key again.
 
-**Discord.** See the [README's "When something short-circuits"](../README.en.md#when-something-short-circuits).
+**Discord.** See the [README's troubleshooting](../README.en.md#troubleshooting).
