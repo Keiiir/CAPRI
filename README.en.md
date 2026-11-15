@@ -4,7 +4,7 @@
 
 <p align="center">
   A desktop companion that hears you, talks back, plays with you and lives on your PC.<br>
-  Made by Keir.
+  Made by Keir, for the chooms.
 </p>
 
 <p align="center">
@@ -22,21 +22,21 @@
 
 ## A personal project
 
-CAPRI is a personal project: I'm building it to learn and to have fun while I make my own Capri.
+CAPRI is a personal project: I'm building it to learn and to have fun while I make my own Capri. No corpo behind it, just a choom with a PC.
 
-So keep one thing in mind: her voice and her reasoning aren't on the level of other Capris. I'm a cybersecurity student and, in something that listens to your mic, sees your screen and knows things about you, what matters most to me is security and privacy. That's why her brain runs locally, on your own PC, without depending on the cloud. The exception, for now, is the ElevenLabs voice and hearing, which are optional and which I still need to review.
+So keep one thing in mind: her voice and her reasoning aren't on the level of other Capris. I'm a cybersecurity student (a netrunner in training, let's say) and, in something that listens to your mic, sees your screen and knows things about you, what matters most to me is security and privacy. That's why her brain runs locally, on your own PC, without depending on the cloud. The exception, for now, is the ElevenLabs voice and hearing, which are optional and which I still need to review.
 
 ## Why another Capri
 
-I know making a Capri isn't anything new; there are plenty of them around lately. But I wanted to make my own, my way and in my style. I built on the work of people like mochiiwuff, who made the visual base and the animations, and from there I kept building my Capri: one that talks, understands me, plays with me and has a personality of her own. It's been a process where I've learned a lot, and I keep learning with everything I add to her.
+I know making a Capri isn't anything new; there are plenty of them floating around the Net lately. But I wanted to make my own, my way and in my style. I built on the work of people like mochiiwuff, who made the visual base and the animations, and from there I kept building my Capri: one that talks, understands me, plays with me and has a personality of her own. It's been a process where I've learned a lot, and I keep learning with everything I add to her.
 
 The whole journey, with what was tried, what broke and how it was fixed, is in **[How CAPRI was built](docs/PROCESS.md)**.
 
 ---
 
-CAPRI lives on your desktop. She wanders over your windows, sits on your icons, hides in her corner when you don't need her and reacts to what you do. But the whole point of this project is that she's someone to talk to: you call her by name, she answers in her own voice, laughs at your plays, accepts your League match, warns you when you're losing health in Apex and says hi to your friends on Discord.
+CAPRI lives on your desktop. She wanders over your windows, sits on your icons, hides in her corner when you don't need her and reacts to what you do. But the whole point of this project is that she's someone to talk to: you call her by name, she answers in her own voice, laughs at your plays, accepts your League match, warns you when you're losing health in Apex and says hi to your chooms on Discord.
 
-She isn't an assistant. She won't ask how she can help you. She's the Capri from the show: capricious, mischievous, a bit smug and on your side.
+She isn't an assistant. She won't ask how she can help you. She's the Capri from the show: capricious, mischievous, a bit smug and on your side. And if you're being a gonk, she'll tell you.
 
 <p align="center">
   <img src="docs/keir/idle.png" alt="Capri on the desktop" width="380">
@@ -44,6 +44,24 @@ She isn't an assistant. She won't ask how she can help you. She's the Capri from
 </p>
 
 > CAPRI talks in Spanish by default, so the screenshots and examples below are in Spanish. Her language can be changed in her settings.
+
+## Night City slang
+
+Around here we talk like in Night City. If a word sounds like gibberish:
+
+| Word | What it means |
+|---|---|
+| **choom** / **chooms** | Friend, buddy. You, basically. |
+| **preem** | Top-notch, great. |
+| **nova** | Cool. |
+| **gonk** | Idiot. What Capri calls you when you mess up. |
+| **eddies** | Money. |
+| **chrome** | Implants and tech. |
+| **flatline** | To die. If you're *flatlined*, you're dead. |
+| **netrunner** | Someone who dives into the Net and its systems. |
+| **corpo** | Corporation people. Nobody wants a corpo holding their data. |
+| **ripperdoc** | The doctor who fixes your chrome. |
+| **ICE** | A system's defences. |
 
 ## Contents
 
@@ -53,6 +71,7 @@ She isn't an assistant. She won't ask how she can help you. She's the Capri from
 | [Things you can say](#things-you-can-say) | [Apex Legends](#apex-legends) | [Troubleshooting](#troubleshooting) |
 | [Her menu](#her-menu) | [Discord](#discord) | [How she's built](#how-shes-built) |
 | [Privacy](#privacy) | [On the desktop](#on-the-desktop) | [To do](#to-do) · [Credits and license](#credits-and-license) |
+| [Night City slang](#night-city-slang) | | |
 
 ## Talking to her
 
@@ -87,7 +106,7 @@ She has her own voice, designed in ElevenLabs. She also ships with offline voice
 
 ### Her personality
 
-She's the Capri from the show: capricious, mischievous, bored fast and changing mood in a second. She isn't an assistant, she's a friend living in your PC. She teases you because she likes you: laughs at your plays and your excuses, gets smug when she's right, plays innocent when she's not and swears when it fits. She keeps it short, like someone talking out loud. When things are serious (you're feeling down, or it's about security) she drops the jokes and talks straight.
+She's the Capri from the show: capricious, mischievous, bored fast and changing mood in a second. She isn't an assistant, she's a friend living in your PC. She teases you because she likes you: laughs at your plays and your excuses, gets smug when she's right, plays innocent when she's not and swears when it fits. If she calls you a gonk, you probably earned it. She keeps it short, like someone talking out loud. When things are serious (you're feeling down, or it's about security) she drops the jokes and talks straight.
 
 She also keeps notes on what you tell her about yourself and remembers them across conversations. That's stored encrypted.
 
@@ -97,6 +116,8 @@ She thinks on your PC with Ollama, and has two brains:
 
 - **For chatting, gemma4:12b**, the best Spanish speaker of the ones I tested.
 - **For gaming, gemma4:e4b**, lighter, so the game doesn't lose FPS.
+
+All on your own chrome, without spending a single eddie on the cloud.
 
 When a game is in front she switches to the light one on her own, and goes back to the big one 5 minutes after you leave. You can turn it off or change it in the menu, under AI model. The full test is in the [process document](docs/PROCESS.md#17-two-brains).
 
@@ -110,7 +131,7 @@ When a game is in front she switches to the light one on her own, and goes back 
 
 ## League of Legends
 
-CAPRI talks to the League client through the local connection the client itself opens on your PC. She doesn't touch the game or read its memory: she does what you'd do with the mouse.
+CAPRI talks to the League client through the local connection the client itself opens on your PC. She doesn't touch the game or read its memory: she does what you'd do with the mouse. No hacks, choom.
 
 You can ask her things like:
 
@@ -137,7 +158,7 @@ Every moment gets its own scene:
 
 While you play Apex she watches the bottom-left corner of the screen, where your health and shield are.
 
-She only looks at the bars, never at numbers or text, so resolution and HUD size don't matter. She warns you only when your health or shield really drops, from gunfire or the storm, and waits for a steady reading first so a flash on screen doesn't set her off. She also tells you when you're very low, when you're fully healed and when your shield gets better (white, blue, purple, gold or red).
+She only looks at the bars, never at numbers or text, so resolution and HUD size don't matter. She warns you only when your health or shield really drops, from gunfire or the storm, and waits for a steady reading first so a flash on screen doesn't set her off. She also tells you when you're very low, when you're fully healed and when your shield gets better (white, blue, purple, gold or red). The idea is you don't get flatlined without noticing.
 
 She sits on top of your HUD. Say "me disparan" or "apártate" (I'm being shot / move) and she gets out of the way for a while. While she's watching the screen she hides from screen captures so she never reads herself.
 
@@ -167,7 +188,7 @@ Her voice reaches the call through VB-CABLE, a free virtual microphone. Your voi
 
 Under "Su volumen" in her menu you can set separately how loud she is for you and in the call (60 % by default).
 
-If you use this, let your friends know she's in the call.
+If you use this, let your chooms know she's in the call.
 
 ## On the desktop
 
@@ -190,7 +211,7 @@ From the main menu you pick her voice, her volume, her brain, whether she listen
 
 ## Privacy
 
-She sees your screen, hears your mic and knows things about you, so she's built so none of that is left lying around.
+She sees your screen, hears your mic and knows things about you, so she's built so none of that ends up in some corpo's hands.
 
 | What | How it's stored |
 |---|---|
@@ -208,7 +229,7 @@ To know if there's a new version, the installed app checks the GitHub Releases w
 
 The only things that leave your PC, and only with an ElevenLabs key, are what you say once you've called her (to understand it) and what she answers (to voice it). Her brain, her name, your screen and your games stay on your PC.
 
-No program is fully safe from malware that's already on your computer. What protects you most is a strong Windows password, an active antivirus, everything up to date and nothing pirated.
+No program is fully safe from malware that's already on your computer. Your best ICE: a strong Windows password, an active antivirus, everything up to date and nothing pirated.
 
 ## Install
 
@@ -218,7 +239,7 @@ No program is fully safe from malware that's already on your computer. What prot
   <img src="docs/keir/install-steps.png" alt="Download, install, her brain, talk and update" width="100%">
 </p>
 
-The easy way, for most people:
+The easy way, for most chooms:
 
 1. In [Releases](https://github.com/Keiiir/CAPRI/releases), download `CAPRI-Setup-x.y.z.exe` from the latest version.
 2. Open it. If Windows says "Windows protected your PC", click More info → Run anyway (it shows because the installer isn't signed with a paid certificate).
@@ -231,7 +252,7 @@ The installer is built by GitHub from this code every time a version comes out, 
 
 ### From the code
 
-For anyone who wants to tinker. You need:
+For the netrunners who want to get their hands on the code. You need:
 
 - Windows 10 or 11.
 - [Node.js](https://nodejs.org), the LTS version.
@@ -279,9 +300,11 @@ For Discord:
 | Screenshot | "Haz una captura de pantalla" |
 | Find a file | "Busca mi PDF de redes" |
 
-And for anything else, just talk.
+And for anything else, just talk, choom.
 
 ## Troubleshooting
+
+Before you call a ripperdoc, check here.
 
 **She says she needs an AI, or Ollama is asleep.** Press "En mi PC" on her notice, or start Ollama from the Start menu.
 
