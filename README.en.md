@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/keir/banner-en.png" alt="CAPRI" width="100%">
+  <img src="docs/keir/banner-en.jpg" alt="CAPRI" width="100%">
 </p>
 
 <p align="center">
@@ -8,10 +8,10 @@
 </p>
 
 <p align="center">
-  <a href="docs/INSTALL.md"><img src="docs/keir/button-install.png" alt="Install guide" height="60"></a>
-  <a href="https://github.com/Keiiir/CAPRI/releases/latest"><img src="docs/keir/button-download.png" alt="Download" height="60"></a>
-  <a href="docs/PROCESS.md"><img src="docs/keir/button-process.png" alt="The process" height="60"></a>
-  <a href="README.md"><img src="docs/keir/button-spanish.png" alt="Español" height="60"></a>
+  <a href="docs/INSTALL.md"><img src="docs/keir/button-install.png" alt="Install guide" height="58"></a>
+  <a href="https://github.com/Keiiir/CAPRI/releases/latest"><img src="docs/keir/button-download.png" alt="Download" height="58"></a>
+  <a href="docs/PROCESS.md"><img src="docs/keir/button-process.png" alt="The process" height="58"></a>
+  <a href="README.md"><img src="docs/keir/button-spanish.png" alt="Español" height="58"></a>
 </p>
 
 <p align="center">
