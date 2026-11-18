@@ -210,6 +210,8 @@ To know if there's a new version, the installed app checks the GitHub Releases w
 
 The only things that leave your PC, and only with an ElevenLabs key, are what you say once you've called her (to understand it) and what she answers (to voice it). Her brain, her name, your screen and your games stay on your PC.
 
+If you find a security flaw, please don't post it in an issue: [SECURITY.md](SECURITY.md) explains how to report it privately.
+
 No program is fully safe from malware that's already on your computer. Your best ICE: a strong Windows password, an active antivirus, everything up to date and nothing pirated.
 
 ## Install: your Capri in two clicks
