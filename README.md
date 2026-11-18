@@ -208,6 +208,8 @@ Para saber si hay versión nueva, la versión instalada consulta las Releases de
 
 Lo único que sale de tu PC, y solo si tienes clave de ElevenLabs, es lo que le dices una vez la has llamado (para entenderlo) y lo que ella contesta (para ponerle voz). El cerebro, su nombre, tu pantalla y tus juegos se quedan en tu PC.
 
+Si encuentras un fallo de seguridad, no lo publiques en un issue: en [SECURITY.md](SECURITY.md) está cómo avisarme en privado.
+
 Ningún programa se libra del todo de un virus que ya esté en tu ordenador. Tu mejor ICE: una contraseña fuerte en Windows, el antivirus activo, todo actualizado y nada pirata.
 
 ## Instalación: tu Capri en dos clics
