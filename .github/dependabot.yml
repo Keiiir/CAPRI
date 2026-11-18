@@ -1,0 +1,13 @@
+# Avisos de versiones nuevas de las dependencias y de las acciones del instalador, una vez al mes.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
