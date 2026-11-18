@@ -138,8 +138,10 @@ function claudeVersion() {
 
 function claudeChat(cfg, text, persona, onDelta, signal) {
   // her persona, from a file: too long and too full of quotes and newlines for cmd's command line
-  const personaFile = path.join(os.tmpdir(), 'capri-persona.txt');
-  fs.writeFileSync(personaFile, persona);
+  // (it says things about you: a name nobody can guess, readable only by you, gone once she's answered)
+  const personaFile = path.join(os.tmpdir(), `capri-persona-${randomUUID()}.txt`);
+  fs.writeFileSync(personaFile, persona, { mode: 0o600 });
+  const tidy = () => fs.rm(personaFile, { force: true }, () => {});
   const args = ['-p', '--output-format', 'stream-json', '--verbose',
     '--permission-mode', CLAUDE_MODES.includes(cfg.claudeMode) ? cfg.claudeMode : 'default',
     '--append-system-prompt-file', quote(personaFile)];
@@ -183,8 +185,9 @@ function claudeChat(cfg, text, persona, onDelta, signal) {
     });
     child.stderr.on('data', (chunk) => { errors += chunk; });
     child.stdin.end(text);
-    child.on('error', reject);
+    child.on('error', (err) => { tidy(); reject(err); });
     child.on('close', () => {
+      tidy();
       if (signal.aborted) return reject(new Error('stopped'));
       if (result?.is_error) return reject(new Error(result.result || 'Claude Code failed'));
       if (!result) return reject(new Error(errors.trim().slice(0, 300) || 'Claude Code gave no answer'));

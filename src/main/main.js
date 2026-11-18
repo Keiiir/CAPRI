@@ -91,6 +91,19 @@ function forgetChats() {
   sendCommand('forget');
 }
 
+// Her window only ever shows her own page: it can't be sent anywhere else, can't open new windows, and
+// gets only the permissions she uses (your mic, the screen for Apex, the audio output for Discord).
+const ALLOWED = new Set(['media', 'display-capture', 'speaker-selection']);
+function lockDown(contents) {
+  const ours = (url) => typeof url === 'string' && url.startsWith('capri://app/');
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  contents.on('will-navigate', (e, url) => { if (!ours(url)) e.preventDefault(); });
+  contents.on('will-redirect', (e, url) => { if (!ours(url)) e.preventDefault(); });
+  contents.on('will-attach-webview', (e) => e.preventDefault());
+  contents.session.setPermissionRequestHandler((wc, permission, done) => done(wc === contents && ALLOWED.has(permission) && ours(wc.getURL())));
+  contents.session.setPermissionCheckHandler((wc, permission) => Boolean(wc) && wc === contents && ALLOWED.has(permission));
+}
+
 // capri://app/...        -> files of this repo
 // capri://usersounds/... -> the user's own sound overrides
 function serveProtocol() {
@@ -214,6 +227,7 @@ function createOverlay() {
 
   overlay.setAlwaysOnTop(true, 'screen-saver');
   overlay.setIgnoreMouseEvents(true, { forward: true });
+  lockDown(overlay.webContents);
   overlay.loadURL('capri://app/src/renderer/index.html');
   // always shown: put away, she's still there as her biochip in the corner. Sized again first:
   // Windows keeps a new window inside the work area, and resting on the taskbar it covers it too.

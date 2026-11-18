@@ -273,7 +273,7 @@ async function roblox(query) {
   } catch {
     return null;
   }
-  if (!game?.rootPlaceId) return { name: null };
+  if (!/^\d{1,20}$/.test(String(game?.rootPlaceId || ''))) return { name: null }; // a place id is a number, nothing else
   const installed = Boolean(app.getApplicationNameForProtocol('roblox://'));
   await shell.openExternal(installed ? `roblox://experiences/start?placeId=${game.rootPlaceId}` : `https://www.roblox.com/games/${game.rootPlaceId}`);
   // "[💀] Steal a Brainrot" is "Steal a Brainrot"

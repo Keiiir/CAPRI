@@ -42,6 +42,9 @@ function createBridge({ port, onEvent, onDebug }) {
     // Browsers always send an Origin header on cross-site requests; hooks never do.
     // Refusing those keeps random web pages from puppeting Capri.
     if (req.headers.origin) return send(res, 403, { ok: false });
+    // and only addressed to this PC by name: a web page that points its own domain at 127.0.0.1
+    // (DNS rebinding) still sends its own host name, and is turned away
+    if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(req.headers.host || '')) return send(res, 403, { ok: false });
 
     const url = new URL(req.url, 'http://127.0.0.1');
 

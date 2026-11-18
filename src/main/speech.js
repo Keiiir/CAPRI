@@ -7,11 +7,13 @@
 // "Hola, Capri" is never heard as French (CC-BY-4.0); Parakeet TDT 0.6B v3 for her other languages (CC-BY-4.0).
 // Voice: Kokoro-82M v1.0 (Apache-2.0), one of its voices speaking her language, or the plainer Piper voices.
 // Both run with sherpa-onnx (Apache-2.0). The models are downloaded once, the first time you talk to her,
-// from sherpa-onnx's GitHub releases, into her data folder.
+// from sherpa-onnx's GitHub releases, into her data folder, and each one is checked against its SHA-256 before
+// it's unpacked: a file that isn't exactly the expected one is thrown away.
 
 const path = require('node:path');
 const fs = require('node:fs');
 const { spawn } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 
@@ -23,6 +25,7 @@ const CANARY = {
   folder: 'sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8',
   url: `${RELEASES}/asr-models/sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8.tar.bz2`,
   size: 153692328,
+  sha256: '7a38ed8b13f014ad632b09ff8d22e0c6f1359dd046af9235d281dfae841b9ab9',
   check: 'encoder.int8.onnx',
   langs: ['es', 'en', 'fr', 'de'],
 };
@@ -32,7 +35,8 @@ const PARAKEET = {
   kind: 'parakeet',
   folder: 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8',
   url: `${RELEASES}/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2`,
-  size: 487170055,
+  size: 487211443,
+  sha256: '1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9',
   check: 'encoder.int8.onnx',
   // the same model, already downloaded by the other Capri (lachydotmcg's app): used where it is
   elsewhere: () => process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Capri', 'ears', 'parakeet-tdt-0.6b-v3-int8'),
@@ -46,6 +50,7 @@ const KOKORO = {
   folder: 'kokoro-multi-lang-v1_0',
   url: `${RELEASES}/tts-models/kokoro-multi-lang-v1_0.tar.bz2`,
   size: 349886476,
+  sha256: '60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4',
   check: 'voices.bin',
 };
 const KOKORO_LANG = { es: 'es', en: 'en-us', fr: 'fr-fr', pt: 'pt-br', it: 'it' };
@@ -83,6 +88,7 @@ const VOICES = {
     folder: 'vits-piper-es_ES-sharvard-medium',
     url: `${RELEASES}/tts-models/vits-piper-es_ES-sharvard-medium.tar.bz2`,
     size: 80318184,
+    sha256: 'b30a7a83df0518f0ee1c7039506648cade99f1f9b498fc49ed2ced2e2536bb5a',
     model: 'es_ES-sharvard-medium.onnx',
     check: 'es_ES-sharvard-medium.onnx',
     sid: 1, // the female speaker (speaker 0 is male)
@@ -92,6 +98,7 @@ const VOICES = {
     folder: 'vits-piper-en_US-amy-medium',
     url: `${RELEASES}/tts-models/vits-piper-en_US-amy-medium.tar.bz2`,
     size: 67223746,
+    sha256: '9a5d1fc497f85e8022b785bff5f8105203b1e33099ee6265203efc70b0cb0264',
     model: 'en_US-amy-medium.onnx',
     check: 'en_US-amy-medium.onnx',
     sid: 0,
@@ -173,9 +180,11 @@ async function fetchModel(model, onProgress) {
   const total = Number(res.headers.get('content-length')) || model.size || 0;
   let got = 0;
   let last = 0;
+  const hash = createHash('sha256');
   const body = Readable.fromWeb(res.body);
   body.on('data', (chunk) => {
     got += chunk.length;
+    hash.update(chunk);
     const now = Date.now();
     if (now - last > 250) {
       last = now;
@@ -183,6 +192,12 @@ async function fetchModel(model, onProgress) {
     }
   });
   await pipeline(body, fs.createWriteStream(part));
+  // only exactly the file expected gets unpacked: a changed or tampered one is thrown away
+  const sum = hash.digest('hex');
+  if (!model.sha256 || sum !== model.sha256) {
+    fs.rmSync(part, { force: true });
+    throw new Error(`${model.folder}: the download isn't the expected file (SHA-256 ${sum})`);
+  }
   fs.renameSync(part, archive);
   onProgress({ id: model.id, step: 'unpack', got: total, total });
   await untar(archive, dir);
