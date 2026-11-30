@@ -15,6 +15,7 @@ import { DiscordCall } from './discord.js';
 import { Apex } from './apex.js';
 import { Setup } from './setup.js';
 import { Updates } from './updates.js';
+import { LolBuild } from './lol-build.js';
 import { Custom } from './custom.js';
 import { Bond, Jealousy } from './bond.js';
 import { Reminders, clock } from './reminders.js';
@@ -113,6 +114,7 @@ async function boot() {
   }, 1000);
 
   // Click-through everywhere except on her body, the panel and her biochip.
+  let lolBuild = null; // her League build panel (lol-build.js), made further down
   let interactive = false;
   let mouse = null;
   const setInteractive = (on) => {
@@ -124,8 +126,8 @@ async function boot() {
   const refreshHit = () => {
     if (capri.dragging || capriMenu.open) return setInteractive(true);
     if (!mouse) return setInteractive(false);
-    const r = panel.rect();
-    const onPanel = r && mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
+    const inside = (r) => r && mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
+    const onPanel = inside(panel.rect()) || inside(lolBuild?.rect());
     document.body.style.cursor = onChip() ? 'pointer' : '';
     return setInteractive(Boolean(onPanel || capri.hit(mouse.x, mouse.y) || onChip()));
   };
@@ -257,6 +259,10 @@ async function boot() {
   const voiceActs = (cfg) => cfg.voice === 'eleven' && (cfg.elevenModel || 'eleven_v3') !== 'eleven_flash_v2_5';
   chat.voiceTags = voiceActs(config); // her voice acts out [laughs], [sarcastic]…
   if (config.wakeWord) setTimeout(() => talk.setWake(true), 4000); // "Oye Capri" was on: listening for her name
+  // League of Legends builds (lol-build.js): her panel in champ select, and the matchup for her chat
+  lolBuild = new LolBuild({ host, brain, talk, guide, panel });
+  lolBuild.onChange = () => refreshHit();
+  chat.lolBuild = lolBuild;
   // League of Legends (lol.js): what she did in the client, said when it happens
   host.onLolEvent((event) => {
     reactions.lol(event);
@@ -754,6 +760,9 @@ async function boot() {
         break;
       case 'talkOpen': // Ctrl+Alt+M, or "Keep talking (mic open)" in her menu
         talk.toggleOpen();
+        break;
+      case 'riotKey': // "Riot key" in her menu: your Riot API key, for the builds
+        lolBuild.askKey();
         break;
       case 'update': // her updates (updater.js): a new version, its download, ready to go in
         updates.handle(cmd);

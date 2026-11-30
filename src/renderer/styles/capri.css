@@ -1009,3 +1009,84 @@ html[data-motion='reduced'] .panel[data-kind='alert'] .panel__state {
 .cmenu__item.is-danger .cmenu__mark { color: var(--red); }
 .cmenu__item.is-danger:hover { background: var(--red); color: var(--ink); }
 .cmenu__item.is-danger:hover .cmenu__mark { color: var(--ink); }
+
+/* ---------- League of Legends build (lol-build.js) ---------- */
+.lolbuild {
+  --c: var(--red);
+  position: fixed;
+  top: 72px;
+  right: 28px;
+  z-index: 4;
+  width: min(700px, calc(100vw - 56px));
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  padding: 18px 20px 20px;
+  color: var(--paper);
+  background:
+    linear-gradient(135deg, oklch(1 0 0 / 0.05), transparent 45%),
+    repeating-linear-gradient(0deg, oklch(1 0 0 / 0.03) 0 1px, transparent 1px 3px),
+    var(--ink);
+  border: 2px solid var(--c);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  filter: drop-shadow(6px 6px 0 var(--violet));
+  font: 400 13px/1.35 var(--font-display);
+  animation: transmit-in 210ms steps(3, jump-end) both;
+  scrollbar-width: thin;
+}
+.lolbuild__head { display: flex; align-items: center; gap: 14px; }
+.lolbuild__title { flex: 1; min-width: 0; }
+.lolbuild__name { font: 700 24px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 0 16px oklch(0.65 0.245 15 / 0.45); }
+.lolbuild__role { margin-top: 4px; color: var(--paper-2); font: 600 13px/1.2 var(--font-display); }
+.lolbuild__meta { margin-top: 2px; color: var(--paper-3); font: 500 var(--text-data) / 1.2 var(--font-mono); letter-spacing: 0.04em; }
+.lolbuild__close {
+  align-self: flex-start;
+  width: 28px; height: 28px;
+  color: var(--paper-2);
+  background: none;
+  border: 1px solid var(--paper-3);
+  font: 600 18px/1 var(--font-mono);
+  cursor: pointer;
+}
+.lolbuild__close:hover, .lolbuild__close:focus-visible { color: var(--ink); background: var(--red); border-color: var(--red); outline: none; }
+.lolbuild__done { margin-top: 10px; color: var(--green); font: 500 var(--text-data) / 1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.lolbuild__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.lolbuild__cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 760px) { .lolbuild__cols, .lolbuild__grid { grid-template-columns: 1fr 1fr; } }
+.lolbuild__grid--two { grid-template-columns: 1fr 1fr; }
+.lolbuild__block { margin-top: 14px; }
+.lolbuild__grid .lolbuild__block { margin-top: 0; }
+.lolbuild__label { margin-bottom: 6px; color: var(--paper-3); font: 500 var(--text-meta) / 1 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.lolbuild__row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lolbuild__stat { display: block; margin-top: 4px; color: var(--paper-2); font: 500 var(--text-data) / 1.2 var(--font-mono); }
+.lolbuild__icon {
+  width: 34px; height: 34px;
+  border: 1px solid oklch(1 0 0 / 0.18);
+  background: var(--ink-2);
+  object-fit: cover;
+  user-select: none;
+}
+.lolbuild__icon--champion { width: 58px; height: 58px; border: 2px solid var(--c); }
+.lolbuild__icon--perk, .lolbuild__icon--style { border-radius: 50%; border-color: oklch(1 0 0 / 0.12); background: oklch(0.12 0.03 300); }
+.lolbuild__icon--style { width: 24px; height: 24px; }
+.lolbuild__icon--keystone { width: 44px; height: 44px; border: 2px solid var(--green); }
+.lolbuild__icon--none { display: inline-grid; place-items: center; color: var(--paper-3); font: 600 11px/1 var(--font-mono); }
+.lolbuild__runes { display: grid; gap: 8px; }
+.lolbuild__shards { display: flex; flex-wrap: wrap; gap: 6px; }
+.lolbuild__shard { padding: 3px 7px; color: var(--paper-2); border: 1px solid oklch(1 0 0 / 0.16); font: 500 var(--text-data) / 1.2 var(--font-mono); }
+.lolbuild__cores { list-style: none; display: grid; gap: 8px; }
+.lolbuild__core { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.lolbuild__core .lolbuild__stat { margin: 0 0 0 8px; }
+.lolbuild__core:first-child .lolbuild__icon { width: 40px; height: 40px; border-color: var(--green); }
+.lolbuild__arrow { color: var(--red); font: 700 18px/1 var(--font-mono); }
+.lolbuild__options { list-style: none; display: grid; grid-template-columns: repeat(2, max-content); gap: 8px 10px; }
+.lolbuild__option { display: grid; justify-items: center; }
+.lolbuild__priority { color: var(--green); font: 700 18px/1 var(--font-display); letter-spacing: 0.08em; text-shadow: 0 0 12px oklch(0.88 0.24 148 / 0.4); }
+.lolbuild__sequence { list-style: none; display: flex; gap: 3px; margin-top: 8px; flex-wrap: wrap; }
+.lolbuild__key { width: 22px; height: 22px; display: grid; place-items: center; background: var(--ink-2); color: var(--paper-2); font: 600 11px/1 var(--font-mono); }
+.lolbuild__key--R { background: var(--violet); color: var(--paper); }
+.lolbuild__key--Q { box-shadow: inset 0 -2px 0 var(--red); }
+.lolbuild__key--W { box-shadow: inset 0 -2px 0 var(--blue); }
+.lolbuild__key--E { box-shadow: inset 0 -2px 0 var(--green); }
+.lolbuild__vs { margin-top: 14px; padding-top: 10px; border-top: 1px solid oklch(1 0 0 / 0.12); color: var(--paper); font: 600 13px/1.3 var(--font-display); }
+@media (prefers-reduced-motion: reduce) { .lolbuild { animation: none; } }
+.lolbuild ol, .lolbuild ul { margin: 0; padding: 0; }

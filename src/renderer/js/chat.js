@@ -8,7 +8,7 @@
 import { pick, fmt } from './util.js';
 import { ASSISTANT_NAMES } from './lines.js';
 import { parseReminder, parseWhen, clock } from './reminders.js';
-import { lolAsked, orderLine, cancelledLine } from './lol.js';
+import { lolAsked, buildAsked, orderLine, cancelledLine } from './lol.js';
 
 const REMEMBER = 20; // messages she has in mind when answering
 const KEEP = 60;     // messages she remembers across restarts (memory.json)
@@ -313,6 +313,7 @@ export class Chat {
     const asked = this.agent ? null : this.asked(text);
     if (asked?.kind === 'look') return this.sendLook(text, id);
     if (asked?.kind === 'lol') return this.sendLol(asked, id, spoken);
+    if (asked?.kind === 'lolBuild') return this.sendLine(await this.lolBuild.ask(asked.champion), id, spoken);
     if (asked?.kind === 'icon') return this.sendIcon(asked, id, spoken);
     if (asked?.kind === 'apex') {
       this.turn = 0;
@@ -460,6 +461,17 @@ export class Chat {
 
   // League of Legends, asked for in her chat: done (or kept for when it's time) by main/lol.js, and her line about it is
   // hers, not the model's, so she never claims something the client didn't confirm.
+  // A line of hers that isn't the model's (the build shown, for one)
+  sendLine(line, id, spoken) {
+    if (this.turn !== id) return;
+    this.turn = 0;
+    this.remember({ role: 'assistant', content: line });
+    this.panel.stream(line, { done: true });
+    this.panel.setFace('smug');
+    this.panel.setChatBusy(false);
+    this.onAnswer?.(line, { spoken, id });
+  }
+
   async sendLol(asked, id, spoken) {
     const lang = this.brain.lang;
     let line;
@@ -541,6 +553,8 @@ export class Chat {
     const count = text.trim().split(/\s+/).length;
     const lol = lolAsked(text); // League of Legends: accept, ban, pick (lol.js)
     if (lol) return lol;
+    const build = this.lolBuild && buildAsked(text); // a champion's build shown (lol-build.js)
+    if (build) return build;
     if (this.apex && APEX_MODE.test(text)) return { kind: 'apex', on: !/\b(?:quita|para|apaga|desactiva|sal|stop|off)\b/i.test(text) };
     if (this.apex?.on && SHOT_AT.test(text)) return { kind: 'shot-at' }; // "me disparan": she gets out of the way
     const icon = SIT_ICON.exec(text.trim())?.[1]?.trim(); // "siéntate en la papelera"
@@ -974,6 +988,7 @@ export class Chat {
       ...(this.bond ? [this.bond.persona()] : []),
       ...[this.jealousy?.context()].filter(Boolean),
       ...[this.callInfo?.()].filter(Boolean), // your Discord call (discord.js)
+      ...[this.lolBuild?.context()].filter(Boolean), // League: champ select or the match, with her numbers (lol-build.js)
       // what she said about their screen a little while ago (look.js)
       ...(this.seen && Date.now() - this.seen.at < 20 * 60 * 1000
         ? [`A few minutes ago you looked at the user's screen and told them: "${this.seen.text}". You can bring it up if it fits.`]

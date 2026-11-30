@@ -327,4 +327,4 @@ async function champSelect(said) {
   return undefined;
 }
 
-module.exports = { soundOf, init, order, cancel, champion, keyOf };
+module.exports = { soundOf, init, order, cancel, champion, keyOf, call };

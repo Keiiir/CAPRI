@@ -19,6 +19,22 @@ const mend = (text) => String(text)
   .replace(/\bpi(?:c|ck|k)?\s+(?:qu|k)?ea\b/giu, 'pickea')
   .replace(/\bpi\s+(?:qu|k)ear\b/giu, 'pickear');
 
+// "enséñame la build", "la build de Seraphine", "qué runas le pongo a Lulu", "show me the Ahri build"
+const BUILD = /(?<!\p{L})(?:build|runas|runes|objetos|items)(?!\p{L})/iu;
+const BUILD_ASK = /(?<!\p{L})(?:ens[eé][nñ]a(?:me)?|mu[eé]stra(?:me)?|ponme|pon|dame|saca(?:me)?|qu[eé]|cu[aá]l(?:es)?|show|give|what)(?!\p{L})/iu;
+// "qué compro contra Zed": a question about the matchup, for her to answer (with her numbers), not the build panel
+const AGAINST = /(?<!\p{L})(?:contra|vs|versus|against|frente a)(?!\p{L})/iu;
+const BUILD_OF = new RegExp(`\\b(?:de|del|para|a|of|for|on)\\s+${NAME}${END}`, 'iu');
+const NOT_BUILD = new Set(['la partida', 'partida', 'el', 'la', 'mi', 'my', 'this', 'esta', 'este', 'ella', 'él', 'el lol', 'lol', 'it', 'me', 'ti', 'you']);
+
+// { kind: 'lolBuild', champion } (champion null: your pick) or null
+export function buildAsked(raw) {
+  const text = String(raw);
+  if (!BUILD.test(text) || !BUILD_ASK.test(text) || AGAINST.test(text)) return null;
+  const name = BUILD_OF.exec(text.slice(text.search(BUILD)))?.[1]?.trim();
+  return { kind: 'lolBuild', champion: name && !NOT_BUILD.has(name.toLowerCase()) ? name : null };
+}
+
 // { kind: 'lol', accept, ban, pick } or { kind: 'lol', cancel } or null
 export function lolAsked(raw) {
   const text = mend(raw);

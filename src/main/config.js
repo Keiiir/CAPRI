@@ -19,7 +19,10 @@ const DEFAULTS = {
   chatModel: null,   // the model she talks with (null: the provider's first one)
   gameModel: null,   // her smaller brain while you play (null: the smallest on this PC)
   gameBrain: true,
-  updates: true,     // tell you when there's a new version on GitHub (updater.js)   // switch to it on her own when a game is in front, and back after
+  updates: true,
+  lolRunes: true,    // her runes and spells put in when you lock in a champion (lol-auto.js)
+  lolItems: true,    // and an item set for the shop
+  lolStats: false,   // collecting build statistics with your Riot API key (lol-stats.js)     // tell you when there's a new version on GitHub (updater.js)   // switch to it on her own when a game is in front, and back after
   provider: 'ollama', // who answers her chat: a key of llm.js PROVIDERS
   apiKeys: {},       // { openai: 'sk-...' }, else the provider's env variable
   customUrl: '',     // the 'custom' provider: any OpenAI-compatible base URL (http://host:port/v1)

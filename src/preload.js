@@ -87,6 +87,12 @@ contextBridge.exposeInMainWorld('host', {
   apexCapture: (on) => ipcRenderer.invoke('apex:capture', Boolean(on)),
   apexSnap: (snap) => ipcRenderer.send('apex:snap', snap),
   lolCancel: () => ipcRenderer.send('lol:cancel'),
+  lolRiotKey: (key) => ipcRenderer.invoke('lol:riotKey', key),
+  lolStatus: () => ipcRenderer.invoke('lol:status'),
+  lolBuild: (name) => ipcRenderer.invoke('lol:build', name),
+  onLolBuild: on('lol:build'),
+  onLolContext: on('lol:context'),
+  onLolStatus: on('lol:status'),
   onLolEvent: on('lol:event'),
   onSpeechProgress: on('speech:progress'),
 });

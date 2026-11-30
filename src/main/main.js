@@ -15,6 +15,10 @@ const { TRAY, LANGS } = require('./labels');
 const { createBridge } = require('./bridge');
 const { startWindowWatch } = require('./windows');
 const updater = require('./updater');
+const lolData = require('./lol-data');
+const lolStats = require('./lol-stats');
+const lolAuto = require('./lol-auto');
+const riot = require('./riot');
 const llm = require('./llm');
 const ollama = require('./ollama');
 const setup = require('./setup');
@@ -107,8 +111,13 @@ function lockDown(contents) {
 // capri://app/...        -> files of this repo
 // capri://usersounds/... -> the user's own sound overrides
 function serveProtocol() {
-  protocol.handle('capri', (request) => {
+  protocol.handle('capri', async (request) => {
     const url = new URL(request.url);
+    // League of Legends icons (lol-data.js): from Data Dragon, kept on disk
+    if (url.host === 'lol') {
+      const png = await lolData.icon(url.pathname).catch(() => null);
+      return png ? new Response(png, { headers: { 'content-type': 'image/png' } }) : new Response('', { status: 404 });
+    }
     const base = url.host === 'usersounds' ? userSoundsDir() : ROOT;
     const target = path.resolve(base, '.' + decodeURIComponent(url.pathname));
     if (target !== base && !target.startsWith(base + path.sep)) {
@@ -266,6 +275,58 @@ function keepRecording(samples, text) {
   }
 }
 
+// ---------- League of Legends builds ----------
+
+function lolStatusLine(t) {
+  const s = lolStats.current();
+  if (!config.load().apiKeys?.riot) return t.lolNoKey;
+  if (s.error === 'key') return t.lolKeyBad;
+  if (!s.patch) return t.lolIdle;
+  return fmtLabel(t.lolMatches, { patch: s.patch, n: (s.matches || 0).toLocaleString(resolveLang(config.load().lang)) }) + (s.state === 'paused' ? ` · ${t.lolPaused}` : '');
+}
+
+const fmtLabel = (text, values) => String(text).replace(/\{(\w+)\}/g, (_, k) => values[k] ?? '');
+
+let lolTrayAt = 0;
+function setLolStats(on) {
+  updateConfig({ lolStats: on });
+  if (!on) {
+    lolStats.stop();
+    return;
+  }
+  if (!config.load().apiKeys?.riot) return;
+  lolStats.collect({
+    lang: resolveLang(config.load().lang),
+    paused: () => gaming, // never while you play
+    onStatus: (s) => {
+      overlay?.webContents.send('lol:status', s);
+      if (s.state !== 'running' || Date.now() - lolTrayAt > 60000) {
+        lolTrayAt = Date.now();
+        rebuildTray();
+      }
+    },
+  });
+}
+
+function startLol() {
+  const userData = app.getPath('userData');
+  lolData.init({ dir: path.join(userData, 'lol', 'ddragon'), fetch: (url, options) => net.fetch(url, options) });
+  lolStats.init({ dir: path.join(userData, 'lol', 'stats') });
+  riot.init({ fetch: (url, options) => net.fetch(url, options), key: () => config.load().apiKeys?.riot });
+  lolData.load(resolveLang(config.load().lang)).then(() => {
+    const s = lolStats.current();
+    if (!s.patch) lolStats.open(lolData.current().patch); // her numbers so far, before collecting any more
+  }).catch(() => {});
+  lolAuto.start({
+    runes: () => config.load().lolRunes !== false,
+    items: () => config.load().lolItems !== false,
+    lang: () => resolveLang(config.load().lang),
+    onBuild: (b) => overlay?.webContents.send('lol:build', b),
+    onContext: (c) => overlay?.webContents.send('lol:context', c),
+  });
+  if (config.load().lolStats) setLolStats(true);
+}
+
 function sendCommand(name, payload = {}) {
   overlay?.webContents.send('capri:command', { name, ...payload });
 }
@@ -399,6 +460,18 @@ function rebuildTray() {
       ],
     },
     { label: t.discordCall, type: 'checkbox', checked: Boolean(cfg.discordCall), click: (item) => setDiscordCall(item.checked) },
+    // League of Legends: builds of her own (lol-stats.js), put in for you in champ select (lol-auto.js)
+    {
+      label: 'League of Legends',
+      submenu: [
+        { label: lolStatusLine(t), enabled: false },
+        { type: 'separator' },
+        { label: t.lolRunes, type: 'checkbox', checked: cfg.lolRunes !== false, click: (item) => updateConfig({ lolRunes: item.checked }) },
+        { label: t.lolItems, type: 'checkbox', checked: cfg.lolItems !== false, click: (item) => updateConfig({ lolItems: item.checked }) },
+        { label: t.lolCollect, type: 'checkbox', checked: Boolean(cfg.lolStats), enabled: Boolean(cfg.apiKeys?.riot), click: (item) => setLolStats(item.checked) },
+        { label: t.lolKey, click: () => sendCommand('riotKey') },
+      ],
+    },
     { label: t.earsCloud, type: 'checkbox', checked: Boolean(cfg.earsCloud), click: (item) => updateConfig({ earsCloud: item.checked }) },
     { label: t.voiceWake, type: 'checkbox', checked: Boolean(cfg.wakeWord), click: (item) => updateConfig({ wakeWord: item.checked }) },
     { label: t.voiceOpen, accelerator: 'Ctrl+Alt+M', type: 'checkbox', checked: Boolean(talkOpen), click: () => sendCommand('talkOpen') },
@@ -1039,6 +1112,30 @@ function registerIpc() {
     return true;
   });
   ipcMain.handle('lol:order', (_e, ask) => lol.order(ask || {}));
+  // your Riot API key: tried against Riot first, then kept encrypted with the others; the window never sees it again
+  ipcMain.handle('lol:riotKey', async (_e, key) => {
+    const k = String(key || '').trim();
+    if (!/^RGAPI-[0-9a-f-]{20,60}$/i.test(k)) return { ok: false, error: 'format' };
+    const keep = riot.init.bind(null, { key: () => config.load().apiKeys?.riot });
+    riot.init({ key: () => k });
+    try {
+      await riot.check();
+    } catch (err) {
+      keep();
+      return { ok: false, error: err.code === 'key' ? 'key' : 'riot' };
+    }
+    keep();
+    updateConfig({ apiKeys: { ...(config.load().apiKeys || {}), riot: k } });
+    setLolStats(true);
+    return { ok: true };
+  });
+  ipcMain.handle('lol:status', () => lolStats.current());
+  // the build of a champion said out loud ("enséñame la build de Seraphine"), or of your pick
+  ipcMain.handle('lol:build', async (_e, name) => {
+    await lolData.load(resolveLang(config.load().lang)).catch(() => null);
+    const champ = name ? await lol.champion(name).catch(() => null) : null;
+    return champ ? lolAuto.showBuild(champ.id) : false;
+  });
   ipcMain.on('lol:cancel', () => lol.cancel());
   // purpose 'wake': only checking for her name, always heard on your PC (nothing leaves it while she waits)
   ipcMain.handle('speech:hear', async (_e, samples, purpose) => {
@@ -1397,6 +1494,7 @@ function main() {
       }).catch(() => callback({}));
     });
     lol.init({ onEvent: (event) => overlay?.webContents.send('lol:event', event) });
+    startLol();
     if (config.load().discordCall) setDiscordCall(true);
     speech.init({ dir: path.join(app.getPath('userData'), 'speech'), fetch: (url, options) => net.fetch(url, options) });
     updater.start({ send: (p) => sendCommand('update', p), enabled: () => config.load().updates !== false });
