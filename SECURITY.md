@@ -34,6 +34,7 @@ No entran los fallos de programas y servicios de terceros (Windows, Ollama, Elev
 ## Cómo está protegida
 
 - **Su cerebro funciona en tu PC** con Ollama. Lo único que sale, y solo si pones una clave de ElevenLabs, es lo que le dices después de llamarla y lo que contesta, para la voz y el oído.
+- **Tu clave de Riot** (para las builds del LoL) va cifrada con las demás y solo se manda a la API de Riot, en su cabecera y por HTTPS. De las partidas que lee solo guarda recuentos, sin nombres ni identificadores de jugadores, y respeta los límites de peticiones de Riot.
 - **Claves, memoria, conversaciones y recordatorios van cifrados** con tu cuenta de Windows (DPAPI), y quedan vinculados a tu PC.
 - **Su ventana va aislada**: sin acceso a Node, en sandbox, con una política de contenido estricta, sin poder ir a otras páginas ni abrir ventanas, y solo con los permisos que usa (micrófono, captura de pantalla para Apex y salida de audio para Discord).
 - **No abre puertos en tu PC.** El único servidor local es el de los conectores de la base original, que viene apagado; si se enciende, solo escucha en `127.0.0.1` y rechaza peticiones de páginas web.
@@ -79,6 +80,7 @@ Flaws in third-party software and services (Windows, Ollama, ElevenLabs, Discord
 ## How she's protected
 
 - **Her brain runs on your PC** with Ollama. The only things that leave it, and only with an ElevenLabs key, are what you say after calling her and what she answers, for her voice and hearing.
+- **Your Riot key** (for League builds) is encrypted with the others and only sent to the Riot API, in its header and over HTTPS. From the matches it reads it keeps only counts, with no players' names or ids, and it respects Riot's rate limits.
 - **Keys, memory, conversations and reminders are encrypted** with your Windows account (DPAPI) and tied to your PC.
 - **Her window is isolated**: no Node access, sandboxed, a strict content policy, unable to navigate elsewhere or open windows, and only the permissions she uses (mic, screen capture for Apex and audio output for Discord).
 - **No ports open on your PC.** The only local server belongs to the original base's connectors and is off by default; when on, it listens on `127.0.0.1` only and rejects requests from web pages.
