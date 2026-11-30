@@ -133,6 +133,21 @@ Y cada momento tiene su escena:
 </p>
 <p align="center"><sub>Partida aceptada · Baneo · Pick fijado</sub></p>
 
+### Builds, como OP.GG
+
+Cuando fijas un campeón, Capri te pone sola su página de runas y los dos hechizos (el Destello se queda en la tecla donde lo tengas) y te crea un set de objetos para la tienda. A la vez te enseña la build en un panel: hechizos, objetos iniciales, botas, objeto de apoyo, objetos clave, objeto 4 y 5, runas, orden de habilidades y cómo le va contra tu rival de línea, con su porcentaje de victoria (WR) y de uso (PR).
+
+<p align="center">
+  <img src="docs/keir/lol-build.png" alt="Build de Seraphine en el panel de Capri" width="560">
+</p>
+<p align="center"><sub>El panel, con datos de prueba</sub></p>
+
+Los números son suyos: con tu clave de la API de Riot va leyendo partidas clasificatorias de Diamante para arriba en EUW, del parche actual, y las cuenta por campeón y rol, igual que hacen OP.GG o u.gg. Al principio de cada parche, mientras no tiene bastantes partidas, usa las del anterior. Mientras juegas deja de recoger.
+
+También le puedes preguntar: "enséñame la build de Lulu", "¿cómo juego contra Nautilus?" o, ya en partida, "¿qué me compro si su Zed va 7/0?". En la selección sabe quién está en cada equipo, y en partida, el nivel, la KDA y los objetos de cada uno; contesta con sus números y te dice cuándo algo es solo intuición suya.
+
+Todo esto se hace antes de la partida o como consejo, que es lo que permite Riot: no juega ni compra por ti. Se puede apagar en su menú, en League of Legends. Para conseguir la clave, mira el [manual de instalación](docs/INSTALACION.md#8-juegos).
+
 ## Apex Legends
 
 Cuando juegas a Apex mira la esquina de abajo a la izquierda, donde están la vida y el escudo.
@@ -206,6 +221,8 @@ Lo cifrado va con tu cuenta de Windows, así que solo se puede abrir con tu usua
 
 Para saber si hay versión nueva, la versión instalada consulta las Releases de GitHub al abrirse y cada pocas horas. No envía nada tuyo y se puede apagar en su menú.
 
+Si pones tu clave de Riot, las estadísticas del LoL se piden a la API de Riot con ella. De esas partidas solo guarda recuentos (campeones, objetos, runas), nunca nombres ni identificadores de jugadores.
+
 Lo único que sale de tu PC, y solo si tienes clave de ElevenLabs, es lo que le dices una vez la has llamado (para entenderlo) y lo que ella contesta (para ponerle voz). El cerebro, su nombre, tu pantalla y tus juegos se quedan en tu PC.
 
 Si encuentras un fallo de seguridad, no lo publiques en un issue: en [SECURITY.md](SECURITY.md) está cómo avisarme en privado.
@@ -273,6 +290,8 @@ Para Discord:
 | Banear | "Banea a Poppy" |
 | Pickear | "Pickea a Lulu" |
 | Dejar el LoL | "Cancela" |
+| Ver una build | "Enséñame la build de Lulu" |
+| Preguntar el matchup | "¿Cómo juego contra Nautilus?" |
 | Activar Apex | "Modo Apex" |
 | Que se aparte | "Me disparan", "apártate" |
 | Sentarse en un icono | "Siéntate en la papelera" |
@@ -345,6 +364,8 @@ CAPRI es de Keir: el cerebro, la voz, el oído, la conversación, la personalida
 La base visual y las animaciones vienen de [capri-desktop](https://github.com/mochiiwuff/capri-desktop), de mochiiwuff: la app de escritorio donde vive Capri, cómo se dibuja y sus animaciones originales. Esa base también traía algunas funciones de escritorio, como abrir apps, poner música, hacer capturas o buscar archivos.
 
 Capri es un personaje de *Cyberpunk: Edgerunners* y su arte pertenece a sus titulares de derechos. Esto es un proyecto de fan, no oficial.
+
+CAPRI no está respaldada por Riot Games y no refleja las opiniones de Riot Games ni de nadie implicado oficialmente en producir o gestionar League of Legends. League of Legends y Riot Games son marcas comerciales o marcas registradas de Riot Games, Inc.
 
 ### Licencia
 
