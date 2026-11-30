@@ -39,6 +39,7 @@ const file = (patch, name) => path.join(dir, `${patch}.${name}.json`);
 function open(patch) {
   if (stats?.patch === patch) return stats;
   save();
+  olderCache.clear(); // the patch that was being filled may be an earlier one now
   try {
     stats = JSON.parse(fs.readFileSync(file(patch, 'stats'), 'utf8'));
   } catch {
@@ -177,12 +178,23 @@ function roleOf(champion, pool = stats) {
   return best?.role || null;
 }
 
-// The counts to use for a pick: this patch's, or early in a patch (under ENOUGH games) the newest earlier one that has them
+// The counts to use for a pick: this patch's, or early in a patch (under ENOUGH games) the newest earlier one that has them.
+// `exact`: only the games in that very role count (a lane asked for), not the champion's usual one.
 const ENOUGH = 30;
-function poolFor(champion, role) {
+const MIN_ROLE = 5; // games in a lane to give a build for it at all
+const olderCache = new Map(); // earlier patches don't change: read once
+function olderPool(patch) {
+  if (!olderCache.has(patch)) {
+    let pool = null;
+    try { pool = JSON.parse(fs.readFileSync(file(patch, 'stats'), 'utf8')); } catch { /* unreadable */ }
+    olderCache.set(patch, pool);
+  }
+  return olderCache.get(patch);
+}
+function poolFor(champion, role, exact = false) {
   const games = (pool) => {
-    const r = ROLES.includes(role) && pool?.champs[`${champion}:${role}`] ? role : roleOf(champion, pool);
-    return r ? pool.champs[`${champion}:${r}`].g : 0;
+    const r = ROLES.includes(role) && (exact || pool?.champs[`${champion}:${role}`]) ? role : roleOf(champion, pool);
+    return (r && pool?.champs[`${champion}:${r}`]?.g) || 0;
   };
   if (!stats || games(stats) >= ENOUGH || !dir) return stats;
   let older = [];
@@ -191,22 +203,36 @@ function poolFor(champion, role) {
       .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
   } catch { /* none */ }
   for (const patch of older) {
-    try {
-      const pool = JSON.parse(fs.readFileSync(file(patch, 'stats'), 'utf8'));
-      if (games(pool) >= ENOUGH) return pool;
-    } catch { /* unreadable */ }
+    const pool = olderPool(patch);
+    if (pool && games(pool) >= ENOUGH) return pool;
   }
   return stats;
 }
 
+// The games of a champion in each lane, from the counts a build for that lane would use: { TOP: 12, JUNGLE: 0, … }
+function roles(champion) {
+  const out = {};
+  for (const role of ROLES) out[role] = poolFor(champion, role, true)?.champs[`${champion}:${role}`]?.g || 0;
+  return out;
+}
+
+// What she says when there's no build for that lane: { champion, role, missing, roles, usual }
+function missing(champion, role = null) {
+  const counts = roles(champion);
+  const usual = ROLES.filter((r) => r !== role && counts[r] >= MIN_ROLE).sort((a, b) => counts[b] - counts[a])[0] || null;
+  return { champion: Number(champion), role, missing: true, roles: counts, usual };
+}
+
 // { champion, role, games, wr, pr, runes, spells, start, boots, support, core, item4, item5, skills, priority, vs }
 // or null without numbers for that pick. `role`: the lane you were given (null: the champion's usual one).
-function build(champion, role = null) {
-  const pool = poolFor(champion, role);
+// `strict`: that lane or nothing (a lane you were assigned or asked for): never another lane's build in its place.
+function build(champion, role = null, { strict = false } = {}) {
+  const exact = strict && ROLES.includes(role);
+  const pool = poolFor(champion, role, exact);
   if (!pool) return null;
-  const r = ROLES.includes(role) && pool.champs[`${champion}:${role}`] ? role : roleOf(champion, pool);
+  const r = exact || (ROLES.includes(role) && pool.champs[`${champion}:${role}`]) ? role : roleOf(champion, pool);
   const c = r && pool.champs[`${champion}:${r}`];
-  if (!c) return null;
+  if (!c || (exact && c.g < MIN_ROLE)) return null;
   const min = Math.max(2, Math.round(c.g * 0.02));
   const runeOf = (key) => {
     const [main, mainPerks, sub, subPerks, shards] = key.split('|');
@@ -230,6 +256,7 @@ function build(champion, role = null) {
     skills: ranked(c.skills, c.g, 1)[0] || null,
     priority: ranked(c.priority, c.g, 1)[0] || null,
     vs: ranked(c.vs, c.g, 1).map((x) => ({ ...x, champion: Number(x.key) })),
+    roles: roles(champion),
   };
 }
 
@@ -341,4 +368,4 @@ function stop() {
 
 const current = () => status;
 
-module.exports = { init, open, save, add, build, matchup, roleOf, collect, stop, current, priority, purchases, ROLES };
+module.exports = { init, open, save, add, build, matchup, roleOf, roles, missing, collect, stop, current, priority, purchases, ROLES, MIN_ROLE };

@@ -8,7 +8,7 @@
 import { pick, fmt } from './util.js';
 import { ASSISTANT_NAMES } from './lines.js';
 import { parseReminder, parseWhen, clock } from './reminders.js';
-import { lolAsked, buildAsked, orderLine, cancelledLine } from './lol.js';
+import { lolAsked, buildAsked, laneAsked, orderLine, cancelledLine } from './lol.js';
 
 const REMEMBER = 20; // messages she has in mind when answering
 const KEEP = 60;     // messages she remembers across restarts (memory.json)
@@ -313,7 +313,12 @@ export class Chat {
     const asked = this.agent ? null : this.asked(text);
     if (asked?.kind === 'look') return this.sendLook(text, id);
     if (asked?.kind === 'lol') return this.sendLol(asked, id, spoken);
-    if (asked?.kind === 'lolBuild') return this.sendLine(await this.lolBuild.ask(asked.champion), id, spoken);
+    if (asked?.kind === 'lolBuild') return this.sendLine(await this.lolBuild.ask(asked.champion, asked.role), id, spoken);
+    // a lane ("Seraphine top"): put in the client; a short one that wasn't a champion after all goes on to her brain
+    if (asked?.kind === 'lolLane') {
+      const line = await this.lolBuild.apply(asked);
+      if (line) return this.sendLine(line, id, spoken);
+    }
     if (asked?.kind === 'icon') return this.sendIcon(asked, id, spoken);
     if (asked?.kind === 'apex') {
       this.turn = 0;
@@ -551,6 +556,8 @@ export class Chat {
   // { kind: 'media', action } | { kind: 'music', song } | { kind: 'close', name } | { kind: 'open', text }
   asked(text) {
     const count = text.trim().split(/\s+/).length;
+    const lane = this.lolBuild && laneAsked(text); // League: a champion in a lane, put in the client (lol-build.js)
+    if (lane) return lane;
     const lol = lolAsked(text); // League of Legends: accept, ban, pick (lol.js)
     if (lol) return lol;
     const build = this.lolBuild && buildAsked(text); // a champion's build shown (lol-build.js)

@@ -23,6 +23,9 @@ let options = { runes: () => true, items: () => true, lang: () => 'es' };
 let onBuild = () => {};   // (build shown) => void, to her window
 let onContext = () => {}; // (what's going on) => void, for her chat
 let applied = null;       // 'champ:role' already done in this champ select
+let wanted = null;        // { champion, role }: the lane you asked for ("Seraphine top"), used when you lock it in
+let currentChamp = null;  // your pick (or the one you're hovering) in champ select, or in the match
+let lastChamp = null;     // the last champion whose build was shown
 let lastContext = '';
 let awayUntil = 0;
 
@@ -50,12 +53,16 @@ async function tick() {
     else if (phase === 'InProgress') await inGame();
     else {
       applied = null;
+      wanted = null;
+      currentChamp = null;
       context(null);
     }
   } catch (err) {
     if (err.code === 'client') {
       awayUntil = Date.now() + AWAY_MS;
       applied = null;
+      wanted = null;
+      currentChamp = null;
       context(null);
     }
   } finally {
@@ -82,28 +89,72 @@ async function champSelect() {
   const allies = session.myTeam.filter((p) => p.cellId !== me.cellId && p.championId).map((p) => ({ champion: p.championId, role: ROLE[String(p.assignedPosition || '').toLowerCase()] || null }));
   const locked = (session.actions || []).flat().some((a) => a.actorCellId === me.cellId && a.type === 'pick' && a.completed);
   const champion = me.championId || null;
-  const b = champion ? stats.build(champion, role) : null;
+  currentChamp = champion || me.championPickIntent || null;
+  if (wanted && champion && wanted.champion !== champion) wanted = null; // you locked another one: your lane again
+  // the lane you asked for, or the one you were given; in blind pick (none), the champion's usual one
+  const lane = wanted?.role || role;
+  const b = champion ? stats.build(champion, lane, { strict: Boolean(lane) }) : null;
   const named = (list) => list.map((p) => ({ ...p, name: champName(p.champion) }));
   context({
-    phase: 'champselect', champion, name: champName(champion), role: b?.role || role, allies: named(allies), enemies: named(enemies), build: summary(b),
+    phase: 'champselect', champion, name: champName(champion), role: b?.role || lane, allies: named(allies), enemies: named(enemies), build: summary(b),
     vs: enemies.map((e) => ({ champion: e.champion, name: champName(e.champion), role: e.role, ...(b?.vs.find((v) => v.champion === e.champion) || {}) })),
   });
   if (!champion || !locked) return;
-  const key = `${champion}:${role}`;
+  const key = `${champion}:${lane}`;
   if (applied === key) return;
   applied = key;
-  if (!b) {
-    onBuild({ champion, role, missing: true, names: { champions: { [champion]: champName(champion) } } });
-    return;
-  }
+  // no numbers for that lane: said, never another lane's runes in its place
+  if (!b) return onBuild(withMissing(stats.missing(champion, lane)));
+  lastChamp = champion;
+  const done = await put(b, me);
+  return onBuild({ ...withNames(b), done });
+}
+
+// Runes, spells (only in champ select, with `me`) and the item set, as her menu allows
+async function put(b, me) {
   const done = { runes: false, spells: false, items: false };
   if (options.runes()) {
     done.runes = await setRunes(b).catch(() => false);
-    done.spells = await setSpells(b, me).catch(() => false);
+    if (me) done.spells = await setSpells(b, me).catch(() => false);
   }
   if (options.items()) done.items = await setItems(b).catch(() => false);
-  onBuild({ ...withNames(b), done });
+  return done;
 }
+
+// A lane asked for ("Capri, Seraphine top", "ponme runas de top", a button in her panel). In champ select it's put in
+// right away if that's your champion (picked or hovered), or when you lock it in; with the client open otherwise, the
+// runes and the item set (spells only exist in champ select). Resolves with what happened, for her line:
+// { ok, champion, role, done, pending, phase } or the missing lane ({ ok: false, missing, roles, usual }).
+async function apply(champion, role = null, { quiet = true } = {}) {
+  champion = Number(champion);
+  const b = stats.build(champion, role, { strict: Boolean(role) });
+  if (!b) {
+    const m = withMissing(stats.missing(champion, role));
+    onBuild({ ...m, asked: quiet });
+    return { ok: false, ...m };
+  }
+  lastChamp = champion;
+  let phase = null;
+  try { phase = (await lol.call('GET', '/lol-gameflow/v1/gameflow-phase')).data; } catch { /* the client isn't open */ }
+  let done = null;
+  let pending = false;
+  if (phase === 'ChampSelect') {
+    wanted = { champion, role: b.role };
+    const session = (await lol.call('GET', '/lol-champ-select/v1/session').catch(() => null))?.data;
+    const me = session?.myTeam?.find((p) => p.cellId === session.localPlayerCellId);
+    const mine = me && (me.championId || me.championPickIntent);
+    if (mine === champion) {
+      applied = `${champion}:${b.role}`;
+      done = await put(b, me);
+    } else pending = true;
+  } else if (phase && phase !== 'InProgress') {
+    done = await put(b, null);
+  }
+  onBuild({ ...withNames(b), done, pending, asked: quiet });
+  return { ok: true, champion, name: champName(champion), role: b.role, done, pending, phase };
+}
+
+const withMissing = (m) => ({ ...m, name: champName(m.champion), names: { champions: { [m.champion]: champName(m.champion) } } });
 
 // A rune page of her own: the old one of hers replaced; with no room for another, the page in use is overwritten
 async function setRunes(b) {
@@ -211,6 +262,7 @@ async function inGame() {
     items: (p.items || []).map((i) => i.displayName).filter(Boolean),
   }));
   const mine = players.find((p) => p.me);
+  if (mine?.champion) currentChamp = mine.champion;
   const b = mine?.champion ? stats.build(mine.champion, mine.role) : null;
   context({ phase: 'ingame', minute: Math.floor((game.gameData?.gameTime || 0) / 60), champion: mine?.champion || null, name: mine?.championName || null, role: b?.role || mine?.role || null, players, build: summary(b) });
 }
@@ -265,11 +317,16 @@ function summary(b) {
   };
 }
 
-// The build shown again (asked by voice, or her menu): the last pick, or the champion asked for
+// The build shown again (asked by voice, or her menu): the last pick, or the champion asked for; a lane asked for is
+// that lane or nothing
 function showBuild(champion, role = null) {
-  const b = stats.build(champion, role);
-  onBuild(b ? { ...withNames(b), done: null } : { champion, role, missing: true, names: { champions: { [champion]: champName(champion) } } });
-  return Boolean(b);
+  const b = stats.build(champion, role, { strict: Boolean(role) });
+  if (b) lastChamp = Number(champion);
+  onBuild(b ? { ...withNames(b), done: null, asked: true } : { ...withMissing(stats.missing(champion, role)), asked: true });
+  return b ? { ok: true, champion: Number(champion), name: champName(champion), role: b.role } : { ok: false, ...withMissing(stats.missing(champion, role)) };
 }
 
-module.exports = { start, stop, showBuild, summary };
+// The champion "ponme runas de top" is about: your pick in champ select or the match, or the last build shown
+const currentChampion = () => currentChamp || lastChamp;
+
+module.exports = { start, stop, showBuild, apply, currentChampion, summary };

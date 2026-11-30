@@ -27,12 +27,58 @@ const AGAINST = /(?<!\p{L})(?:contra|vs|versus|against|frente a)(?!\p{L})/iu;
 const BUILD_OF = new RegExp(`\\b(?:de|del|para|a|of|for|on)\\s+${NAME}${END}`, 'iu');
 const NOT_BUILD = new Set(['la partida', 'partida', 'el', 'la', 'mi', 'my', 'this', 'esta', 'este', 'ella', 'él', 'el lol', 'lol', 'it', 'me', 'ti', 'you']);
 
-// { kind: 'lolBuild', champion } (champion null: your pick) or null
+// { kind: 'lolBuild', champion, role } (champion null: your pick; role null: its usual lane) or null
 export function buildAsked(raw) {
   const text = String(raw);
   if (!BUILD.test(text) || !BUILD_ASK.test(text) || AGAINST.test(text)) return null;
-  const name = BUILD_OF.exec(text.slice(text.search(BUILD)))?.[1]?.trim();
-  return { kind: 'lolBuild', champion: name && !NOT_BUILD.has(name.toLowerCase()) ? name : null };
+  const role = laneOf(text);
+  const clean = text.replace(new RegExp(LANE.source, 'giu'), ' ').replace(/\s+/g, ' ');
+  const name = BUILD_OF.exec(clean.slice(clean.search(BUILD)))?.[1]?.trim();
+  return { kind: 'lolBuild', champion: name && !NOT_BUILD.has(name.toLowerCase()) ? name : null, role };
+}
+
+// ---------- a lane: "Capri, Seraphine top", "me voy a jugar a Seraphine en top", "ponme runas de top" ----------
+
+const LANES = [
+  ['TOP', 'top\\s*lane|toplane|toplaner|top'],
+  ['JUNGLE', 'jungla|jungle|jungler|jungla|jg'],
+  ['MIDDLE', 'mid\\s*lane|midlane|mid|medio'],
+  ['BOTTOM', 'ad\\s*carry|adc|tirador(?:a)?|bot\\s*lane|botlane|bot'],
+  ['UTILITY', 'support|soporte|apoyo|supp'],
+];
+const LANE = new RegExp(`(?<!\\p{L})(?:(?:en|de|por|a|in|as|on)\\s+)?(?:(?:la|el|the)\\s+)?(?:(?:l[ií]nea|lane|carril|rol|role|posici[oó]n)\\s+(?:de(?:l)?\\s+)?)?(${LANES.map(([, w]) => w).join('|')})(?!\\p{L})`, 'iu');
+// the lane said in a sentence: 'TOP', 'JUNGLE'… or null
+function laneOf(text) {
+  const lane = LANE.exec(text);
+  return lane ? LANES.find(([, w]) => new RegExp(`^(?:${w})$`, 'iu').test(lane[1].trim()))?.[0] || null : null;
+}
+const PLAY = /(?<!\p{L})(?:me\s+voy\s+a\s+jugar|voy\s+a\s+jugar|me\s+la\s+juego|me\s+lo\s+juego|me\s+juego|juego|jugar[eé]|voy\s+a\s+ir|voy\s+con|i'?m\s+playing|i'?ll\s+play|i'?m\s+going|playing)(?!\p{L})/iu;
+const PUT = /(?<!\p{L})(?:p[oó]n(?:me|le|las|los|lo)?|c[aá]mbia(?:me|las|lo|le)?|m[eé]te(?:me|le)?|put|set|switch|change)(?!\p{L})/iu;
+const KIT = /(?<!\p{L})(?:runas|runes|build|objetos|items|hechizos|spells|invocador)(?!\p{L})/iu;
+const NOT_LANE = /(?<!\p{L})(?:[bv]ane\w*|pi(?:ck|k|qu|c)ea\w*|pick|lockea\w*|ac[eé]pta\w*|contra|vs|versus|against|frente)(?!\p{L})/iu;
+// what's left once the lane, the verbs and the little words are gone is the champion's name, if anything
+const FILLER = new Set(('capri oye ok vale venga hey eh bueno pues porfa porfavor favor por please ahora ya a ver mira ' +
+  'me voy jugar juego juegue jugaré jugare la lo le las los el un una al del de en a con para y que qué todo toda ' +
+  'pon ponme ponle ponlas ponlos ponlo cambia cámbiame cambiame cámbialas cambialas cambialo cámbialo mete meteme méteme métele ' +
+  'runas runes build objetos items hechizos spells invocador set de of the for in on as with my mi mis su sus ' +
+  'pero but mejor también tambien aunque luego después despues then so entonces ' +
+  'i im i\'m ill i\'ll going to play playing put switch change go con esta este línea linea lane rol role posición posicion ir').split(' '));
+const LANE_SHORT = new RegExp(`^\\s*(\\p{L}[\\p{L}'. ]{1,24}?)\\s+(?:(?:en|de)\\s+)?(?:${LANES.map(([, w]) => w).join('|')})\\s*[.!?…]*\\s*$`, 'iu');
+
+// { kind: 'lolLane', champion, role, loose } (champion null: your pick; role null: your lane) or null
+export function laneAsked(raw) {
+  const text = String(raw).replace(/^\W*(?:(?:oye|ok|hey|eh|vale)\W+)?capri\W+/iu, '');
+  if (NOT_LANE.test(text)) return null;
+  const role = laneOf(text);
+  const play = PLAY.test(text);
+  const put = PUT.test(text) && (KIT.test(text) || role);
+  const short = !play && !put && role && LANE_SHORT.test(text);
+  if (!(role && play) && !put && !short) return null;
+  const rest = text.replace(new RegExp(LANE.source, 'giu'), ' ').replace(/[^\p{L}' ]+/gu, ' ').split(/\s+/)
+    .filter((w) => w && !FILLER.has(w.toLowerCase()));
+  const champion = rest.length && rest.length <= 3 ? rest.join(' ') : null;
+  if (short && !champion) return null;
+  return { kind: 'lolLane', champion, role, loose: short };
 }
 
 // { kind: 'lol', accept, ban, pick } or { kind: 'lol', cancel } or null

@@ -277,6 +277,25 @@ function keepRecording(samples, text) {
 
 // ---------- League of Legends builds ----------
 
+// A champion's id from its name as said: the client's list (forgiving with what the ears make of names), or with the
+// client closed the champions of the patch. `loose`: only a clear match (a short "Seraphine top" might be anything).
+async function lolChampion(name, { loose = false } = {}) {
+  if (!name) return null;
+  const said = String(name).slice(0, 40);
+  const key = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+  const k = key(said);
+  if (k.length < 2) return null;
+  await lolData.load(resolveLang(config.load().lang)).catch(() => null);
+  const list = Object.values(lolData.current()?.champions || {});
+  const exact = list.find((c) => key(c.name) === k || key(c.key) === k);
+  if (exact) return Number(exact.id);
+  if (loose) return null;
+  const fromClient = await lol.champion(said).catch(() => null);
+  if (fromClient) return Number(fromClient.id);
+  const start = list.filter((c) => key(c.name).startsWith(k));
+  return start.length === 1 ? Number(start[0].id) : null;
+}
+
 function lolStatusLine(t) {
   const s = lolStats.current();
   if (!config.load().apiKeys?.riot) return t.lolNoKey;
@@ -1130,11 +1149,18 @@ function registerIpc() {
     return { ok: true };
   });
   ipcMain.handle('lol:status', () => lolStats.current());
-  // the build of a champion said out loud ("enséñame la build de Seraphine"), or of your pick
-  ipcMain.handle('lol:build', async (_e, name) => {
-    await lolData.load(resolveLang(config.load().lang)).catch(() => null);
-    const champ = name ? await lol.champion(name).catch(() => null) : null;
-    return champ ? lolAuto.showBuild(champ.id) : false;
+  // the build of a champion said out loud ("enséñame la build de Seraphine", "… de Seraphine top"), or of your pick
+  ipcMain.handle('lol:build', async (_e, name, role) => {
+    const id = await lolChampion(name);
+    if (!id) return { ok: false, error: 'champ' };
+    return lolAuto.showBuild(id, lolStats.ROLES.includes(role) ? role : null);
+  });
+  // a lane asked for ("Capri, Seraphine top", "ponme runas de top", a button in her panel): put in the client
+  ipcMain.handle('lol:apply', async (_e, ask) => {
+    const { name = null, champion = null, role = null, loose = false } = ask && typeof ask === 'object' ? ask : {};
+    const id = Number.isInteger(champion) && champion > 0 ? champion : name ? await lolChampion(name, { loose }) : lolAuto.currentChampion();
+    if (!id) return { ok: false, error: 'champ' };
+    return lolAuto.apply(id, lolStats.ROLES.includes(role) ? role : null);
   });
   ipcMain.on('lol:cancel', () => lol.cancel());
   // purpose 'wake': only checking for her name, always heard on your PC (nothing leaves it while she waits)
@@ -1498,7 +1524,8 @@ function main() {
     if (config.load().discordCall) setDiscordCall(true);
     speech.init({ dir: path.join(app.getPath('userData'), 'speech'), fetch: (url, options) => net.fetch(url, options) });
     updater.start({ send: (p) => sendCommand('update', p), enabled: () => config.load().updates !== false });
-    setTimeout(() => speech.warm(resolveLang(config.load().lang), config.load().voice).catch(() => {}), 8000); // her ears ready before you speak
+    // her ears ready before you speak: right away when she listens for "Oye Capri" from the start
+    setTimeout(() => speech.warm(resolveLang(config.load().lang), config.load().voice).catch(() => {}), config.load().wakeWord ? 1000 : 8000);
     // the mic left open: you and her talk on and on, no key per sentence
     if (!globalShortcut.register('Control+Alt+M', () => sendCommand('talkOpen'))) console.warn('[capri] Ctrl+Alt+M is taken');
     if (!VISUAL_ONLY) {

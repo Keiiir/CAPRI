@@ -258,7 +258,8 @@ async function boot() {
   talk.setVolume(config.voiceVolume ?? 1, config.callVolume ?? 0.6);
   const voiceActs = (cfg) => cfg.voice === 'eleven' && (cfg.elevenModel || 'eleven_v3') !== 'eleven_flash_v2_5';
   chat.voiceTags = voiceActs(config); // her voice acts out [laughs], [sarcastic]…
-  if (config.wakeWord) setTimeout(() => talk.setWake(true), 4000); // "Oye Capri" was on: listening for her name
+  // "Oye Capri" on: listening for her name from the start (and again every few seconds until the mic is there)
+  if (config.wakeWord) setTimeout(() => talk.setWake(true), 1500);
   // League of Legends builds (lol-build.js): her panel in champ select, and the matchup for her chat
   lolBuild = new LolBuild({ host, brain, talk, guide, panel });
   lolBuild.onChange = () => refreshHit();

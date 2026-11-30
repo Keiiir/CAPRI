@@ -24,6 +24,15 @@ const LINES = {
     keyFormat: 'Eso no tiene pinta de clave de Riot. Empieza por RGAPI-.',
     keyBad: 'Riot dice que esa clave no vale. Si es de desarrollo, caduca en 24 horas: saca otra.',
     keyRiot: 'No he podido hablar con Riot. Prueba en un rato.',
+    lanes: 'Línea',
+    pending: 'Se pone en cuanto la fijes',
+    unknown: (n) => `¿${n}? Ese campeón no me suena de nada.`,
+    noLane: (c, r, n, u) => `De ${c} en ${r} ${n ? `solo tengo ${n} partida${n === 1 ? '' : 's'}` : 'no tengo ni una partida'}, así que no te invento runas. ${u ? `Donde sí tengo números es en ${u}.` : 'Deja que recoja más.'}`,
+    laneDone: (c, r, what) => `${c} ${r}: ${what}, puesto en el cliente. A ver qué haces con eso.`,
+    lanePending: (c, r) => `Vale, ${c} ${r}. En cuanto la fijes te pongo runas, hechizos y objetos.`,
+    laneShown: (c, r) => `Ahí tienes ${c} ${r}. Abre el cliente y te lo pongo.`,
+    laneIngame: (c, r) => `Ahí tienes ${c} ${r}. En partida no toco nada, mira el panel.`,
+    laneFailed: (c, r) => `Tengo la build de ${c} ${r}, pero el cliente no me ha dejado ponerla. Te la dejo en el panel.`,
   },
   en: {
     roles: { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'ADC', UTILITY: 'Support' },
@@ -43,6 +52,15 @@ const LINES = {
     keyFormat: 'That doesn\'t look like a Riot key. It starts with RGAPI-.',
     keyBad: 'Riot says that key doesn\'t work. A development key expires after 24 hours: get a new one.',
     keyRiot: 'I couldn\'t reach Riot. Try again in a bit.',
+    lanes: 'Lane',
+    pending: 'Put in as soon as you lock it in',
+    unknown: (n) => `${n}? Never heard of that champion.`,
+    noLane: (c, r, n, u) => `For ${c} ${r} I have ${n ? `only ${n} match${n === 1 ? '' : 'es'}` : 'not a single match'}, so I won't make up runes. ${u ? `Where I do have numbers is ${u}.` : 'Let me collect some more.'}`,
+    laneDone: (c, r, what) => `${c} ${r}: ${what}, put in the client. Let's see what you do with it.`,
+    lanePending: (c, r) => `Fine, ${c} ${r}. As soon as you lock it in I'll put in runes, spells and items.`,
+    laneShown: (c, r) => `Here's ${c} ${r}. Open the client and I'll put it in.`,
+    laneIngame: (c, r) => `Here's ${c} ${r}. I don't touch anything in a match, look at the panel.`,
+    laneFailed: (c, r) => `I have the ${c} ${r} build, but the client wouldn't let me put it in. It's in the panel.`,
   },
 };
 
@@ -79,13 +97,14 @@ export class LolBuild {
     if (!b) return;
     const t = this.t;
     const champ = b.names?.champions?.[b.champion] || '';
+    // asked for (by voice, chat or a button): her line about it comes from there, not from here
     if (b.missing) {
-      this.talk?.announce?.(fmt(t.missing, { champ }), { quiet: true });
+      if (!b.asked) this.talk?.announce?.(this.missingLine(b), { quiet: true });
       return;
     }
     this.build = b;
     this.render(b);
-    if (announce && b.done) {
+    if (announce && b.done && !b.asked) {
       const what = [b.done.runes && t.doneRunes, b.done.spells && t.doneSpells, b.done.items && t.doneItems].filter(Boolean);
       if (what.length) this.talk?.announce?.(t.applied(champ, what.join(', ')), { quiet: true });
     }
@@ -100,6 +119,14 @@ export class LolBuild {
 
   rect() {
     return this.node ? this.node.getBoundingClientRect() : null;
+  }
+
+  // no build for that lane: how many games there are, and where there are numbers
+  missingLine(b) {
+    const t = this.t;
+    const champ = b.name || b.names?.champions?.[b.champion] || '';
+    if (!b.role) return fmt(t.missing, { champ });
+    return t.noLane(champ, t.roles[b.role] || b.role, b.roles?.[b.role] || 0, b.usual ? t.roles[b.usual] : null);
   }
 
   render(b) {
@@ -143,10 +170,27 @@ export class LolBuild {
     head.append(close);
     root.append(head);
 
+    // the lanes, with the games she has of each: another one is put in the client
+    if (b.roles) {
+      const bar = el('div', 'lolbuild__lanes');
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', t.lanes);
+      for (const [role, games] of Object.entries(b.roles)) {
+        const btn = el('button', `lolbuild__lane${role === b.role ? ' is-on' : ''}${games ? '' : ' is-empty'}`);
+        btn.type = 'button';
+        btn.append(el('span', 'lolbuild__lane-name', t.roles[role] || role), el('span', 'lolbuild__lane-games', games.toLocaleString(this.brain.lang)));
+        btn.title = `${t.roles[role] || role} · ${games.toLocaleString(this.brain.lang)} ${t.games}`;
+        btn.setAttribute('aria-pressed', String(role === b.role));
+        btn.onclick = () => this.pickLane(b.champion, role);
+        bar.append(btn);
+      }
+      root.append(bar);
+    }
+
     if (b.done) {
       const what = [b.done.runes && t.doneRunes, b.done.spells && t.doneSpells, b.done.items && t.doneItems].filter(Boolean);
       if (what.length) root.append(el('p', 'lolbuild__done', fmt(t.done, { what: what.join(' · ') })));
-    }
+    } else if (b.pending) root.append(el('p', 'lolbuild__done', t.pending));
 
     // spells, starting items, boots, support item
     const top = el('div', 'lolbuild__grid');
@@ -237,15 +281,49 @@ export class LolBuild {
 
   // ---------- asked by voice or in her chat ----------
 
-  // "enséñame la build", "la build de Seraphine": shown, and her line about it
-  async ask(name) {
+  // "enséñame la build", "la build de Seraphine (top)": shown, and her line about it
+  async ask(name, role = null) {
     const t = this.t;
     const status = await this.host.lolStatus?.().catch(() => null);
     const champ = name || this.info?.name;
     if (!champ) return t.noChamp;
-    const ok = await this.host.lolBuild(champ);
-    if (!ok && !status?.patch) return t.noKeyBuild;
-    return ok ? t.shown(champ) : t.notShown(champ);
+    const res = await this.host.lolBuild(champ, role);
+    if (res?.error === 'champ') return t.unknown(champ);
+    if (!res?.ok && !status?.patch) return t.noKeyBuild;
+    if (!res?.ok) return role ? this.missingLine(res) : t.notShown(res?.name || champ);
+    return t.shown(role ? `${res.name || champ} ${t.roles[res.role] || ''}`.trim() : res.name || champ);
+  }
+
+  // "Capri, Seraphine top", "ponme runas de top": that lane put in the client, and her line about it.
+  // null: a short one ("muy top") that wasn't a champion, for her brain to answer instead.
+  async apply({ champion = null, role = null, loose = false } = {}) {
+    const t = this.t;
+    const res = await this.host.lolApply?.({ name: champion, role, loose }).catch(() => null);
+    if (!res) return t.noKeyBuild;
+    if (res.error === 'champ') return loose ? null : champion ? t.unknown(champion) : t.noChamp;
+    return this.laneLine(res);
+  }
+
+  // a lane button in the panel
+  async pickLane(champion, role) {
+    const res = await this.host.lolApply?.({ champion, role }).catch(() => null);
+    if (res) this.talk?.announce?.(this.laneLine(res), { quiet: true });
+  }
+
+  laneLine(res) {
+    const t = this.t;
+    if (!res.ok) {
+      if (!res.role && !Object.values(res.roles || {}).some(Boolean)) return t.notShown(res.name || '');
+      return this.missingLine(res);
+    }
+    const c = res.name || '';
+    const r = t.roles[res.role] || res.role || '';
+    if (res.pending) return t.lanePending(c, r);
+    if (res.done) {
+      const what = [res.done.runes && t.doneRunes, res.done.spells && t.doneSpells, res.done.items && t.doneItems].filter(Boolean);
+      return what.length ? t.laneDone(c, r, what.join(', ')) : t.laneFailed(c, r);
+    }
+    return res.phase === 'InProgress' ? t.laneIngame(c, r) : t.laneShown(c, r);
   }
 
   // Your Riot API key, typed in her panel (hidden as you type) and checked with Riot before it's kept

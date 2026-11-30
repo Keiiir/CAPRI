@@ -1048,6 +1048,18 @@ html[data-motion='reduced'] .panel[data-kind='alert'] .panel__state {
   cursor: pointer;
 }
 .lolbuild__close:hover, .lolbuild__close:focus-visible { color: var(--ink); background: var(--red); border-color: var(--red); outline: none; }
+.lolbuild__lanes { display: flex; gap: 6px; margin-top: 10px; }
+.lolbuild__lane {
+  flex: 1; display: flex; justify-content: space-between; align-items: baseline; gap: 6px;
+  padding: 5px 8px; color: var(--paper-2); background: transparent; border: 1px solid var(--paper-3);
+  font: 600 12px/1.1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.lolbuild__lane-games { color: var(--paper-3); font: 500 var(--text-data) / 1 var(--font-mono); }
+.lolbuild__lane:hover, .lolbuild__lane:focus-visible { color: var(--paper); border-color: var(--c); outline: none; }
+.lolbuild__lane.is-on { color: var(--ink); background: var(--c); border-color: var(--c); }
+.lolbuild__lane.is-on .lolbuild__lane-games { color: var(--ink); }
+.lolbuild__lane.is-empty { opacity: 0.45; }
 .lolbuild__done { margin-top: 10px; color: var(--green); font: 500 var(--text-data) / 1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
 .lolbuild__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
 .lolbuild__cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; }

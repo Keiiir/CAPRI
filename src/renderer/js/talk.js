@@ -19,10 +19,14 @@ const TALK_IDLE_MS = 30000;       // called by her name: this long without you s
 // "oye Capri", "hey Capri", "ok Capri", "eh Capri", "Capri" (and what the ears make of both), then maybe the ask.
 // Heard without accents or capitals; one stray word before is fine ("bueno, oye Capri").
 const CALL = '(?:oye|oie|olle|oyes|hoy|oi|oiga|hey|ei|ey|eh|ok|okay|okey|oke|hola|vale|venga)';
-const NAME = '(?:capri|kapri|capry|kapry|cabri|kabri|gabri|capi|kapi|capre|capris|caprii|cappri|capri)';
+const NAME = '(?:capri|kapri|capry|kapry|cabri|kabri|gabri|capi|kapi|capre|capris|caprii|cappri|kepri|capriz)';
 const WAKE = new RegExp(`^\\W*(?:\\w+\\W+)?(?:${CALL}\\W+)?${NAME}\\b\\W*(.*)$`, 'i');
 const BYE = /^\W*(?:ad[ií]os|hasta luego|nos vemos|ya est[aá]|eso es todo|nada m[aá]s|para ya|c[aá]llate un rato|gracias,? capri|bye|that'?s all)\b/i;
 const plain = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// in the middle of a phrase (people talking in the room, then "oye Capri…"): only with the call before her name
+const WAKE_INSIDE = new RegExp(`\\b${CALL}\\W+${NAME}\\b\\W*(.*)$`, 'i');
+const WAKE_AT_ONCE = 2;           // phrases being heard at the same time while waiting for her name
+const WAKE_CHECK_MS = 3000;       // "Oye Capri" on but not listening (no mic yet, or it went away): tried again this often
 const CUT_IN_FRAMES = 3;          // you talking over her this many frames in a row (~0.4 s) cuts her off
 const SENTENCE = /[^.!?¡¿…\n]*[.!?…]+["'»)\]]*(?=\s|$)|[^\n]+\n/g;
 
@@ -103,6 +107,15 @@ export class Talk {
       }
     };
     requestAnimationFrame(() => this.tick());
+    // a timer too, not only frames: waiting for her name never depends on her window being drawn
+    this.wakeCheck = setInterval(() => this.keepWaking(), WAKE_CHECK_MS);
+  }
+
+  // "Oye Capri" on and nothing going on, but not waiting for it (the mic wasn't there yet, or went away): again
+  keepWaking() {
+    if (!this.wakeOn || this.openMode || this.state !== 'idle') return;
+    if (this.chat.turn || this.playing || this.queue.length) return;
+    this.startWake();
   }
 
   get w() {
@@ -223,9 +236,18 @@ export class Talk {
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false },
       });
     } catch (err) {
-      this.note(`${this.w.noMic} ${err.message}`);
+      // said once, not every few seconds while she keeps trying to listen for her name
+      if (!this.wakeOn || this.micError !== err.message) this.note(`${this.w.noMic} ${err.message}`);
+      this.micError = err.message;
       return false;
     }
+    this.micError = '';
+    // the mic unplugged or changed: closed, and opened again with the new one
+    stream.getAudioTracks().forEach((track) => track.addEventListener('ended', () => {
+      if (this.mic?.stream !== stream) return;
+      this.closeMic();
+      if (this.state === 'waking') this.state = 'idle';
+    }));
     const ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
     const source = ctx.createMediaStreamSource(stream);
     const node = ctx.createScriptProcessor(FRAME, 1, 1);
@@ -246,11 +268,24 @@ export class Talk {
   async setWake(on) {
     this.wakeOn = Boolean(on);
     if (this.wakeOn) {
+      await this.earsForWake();
       if (this.state === 'idle' && !this.openMode) await this.startWake();
     } else if (this.state === 'waking' || this.state === 'wake-hearing') {
       this.state = 'idle';
       this.closeMic();
     }
+  }
+
+  // her ears on your PC, there before she waits for her name: downloaded if missing, without asking
+  async earsForWake() {
+    const status = await this.host.speechStatus().catch(() => null);
+    if (!status || status.ok || !status.engine || !status.missing?.includes('ears')) return;
+    if (this.state !== 'idle') return;
+    this.state = 'preparing';
+    this.note(this.w.download(Math.round(status.bytes / 1e6)));
+    const res = await this.host.speechPrepare();
+    this.state = 'idle';
+    this.note(res.ok ? this.w.ready : `${this.w.failed} ${res.error}`);
   }
 
   async startWake() {
@@ -287,18 +322,20 @@ export class Talk {
       this.frames = [];
       this.wakeSpoke = 0;
       this.wakeQuiet = 0;
-      this.state = 'wake-hearing';
-      this.host.speechHear(samples, 'wake').then((res) => this.woken(res?.ok ? res.text : ''));
+      // still listening while it's heard: "Oye Capri" said right after someone else talked isn't lost
+      if ((this.wakeHearing || 0) >= WAKE_AT_ONCE) return;
+      this.wakeHearing = (this.wakeHearing || 0) + 1;
+      this.host.speechHear(samples, 'wake')
+        .then((res) => this.woken(res?.ok ? res.text : ''), () => this.woken(''))
+        .finally(() => { this.wakeHearing -= 1; });
     }
   }
 
   async woken(text) {
-    if (this.state !== 'wake-hearing') return;
-    const m = WAKE.exec(plain(text));
-    if (!m) {
-      this.state = 'waking';
-      return;
-    }
+    if (this.state !== 'waking' || !this.wakeOn || this.openMode) return;
+    const said = plain(text);
+    const m = WAKE.exec(said) || WAKE_INSIDE.exec(said);
+    if (!m) return;
     const rest = (text || '').trim().split(/\s+/).slice(-m[1].split(/\s+/).filter(Boolean).length).join(' ');
     this.state = 'idle';
     this.voice?.play('blip');

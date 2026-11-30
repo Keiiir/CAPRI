@@ -34,7 +34,10 @@ function init(options = {}) {
 }
 
 async function getJson(url) {
-  const res = await fetcher(url, { signal: AbortSignal.timeout(20000) });
+  // the time limit kept here too: a fetch that ignores the signal (a proxy that never answers) can't hang her builds
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Data Dragon took too long')), 20000); });
+  const res = await Promise.race([fetcher(url, { signal: AbortSignal.timeout(20000) }), late]).finally(() => clearTimeout(timer));
   if (!res.ok) throw new Error(`Data Dragon ${res.status}`);
   return res.json();
 }
