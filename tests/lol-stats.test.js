@@ -89,6 +89,15 @@ test('a match is counted per champion and role, and the build comes out of the c
   // her usual role, when the lane isn't known
   assert.equal(stats.build(SERA).role, 'UTILITY');
   assert.equal(stats.build(99999), null);
+  // a lane asked for or assigned: that lane or nothing, never her support build for top
+  assert.equal(stats.build(SERA, 'TOP').role, 'UTILITY'); // loose (the match she's in): her usual lane
+  assert.equal(stats.build(SERA, 'TOP', { strict: true }), null);
+  assert.equal(stats.build(SERA, 'UTILITY', { strict: true }).games, 7);
+  assert.deepEqual(stats.build(SERA, 'UTILITY').roles, { TOP: 0, JUNGLE: 0, MIDDLE: 0, BOTTOM: 0, UTILITY: 7 });
+  const gap = stats.missing(SERA, 'TOP');
+  assert.equal(gap.missing, true);
+  assert.equal(gap.usual, 'UTILITY');
+  assert.equal(gap.roles.TOP, 0);
   stats.save();
   assert.ok(fs.existsSync(path.join(dir, '16.22.stats.json')));
   // nothing about the players is kept: no names, no ids
