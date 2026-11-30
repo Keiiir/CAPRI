@@ -136,7 +136,16 @@ Let your friends know she's in the call.
 
 ## 8. Games
 
-**League of Legends.** Nothing to set up: with the client open you can ask her to "accept the match", "ban Leona" or "pick Lulu". She only does what you ask; she never plays for you.
+**League of Legends.** With the client open you can ask her to "accept the match", "ban Leona" or "pick Lulu". She only does what you ask; she never plays for you.
+
+**League builds (optional).** For her to put in runes, spells and items when you lock in a champion, and show you the build, she needs your Riot API key:
+
+1. Sign in at [developer.riotgames.com](https://developer.riotgames.com) with your Riot account.
+2. Your dashboard shows a **Development API Key** (it starts with `RGAPI-`). Copy it. It expires every 24 hours; for one that doesn't, register a **Personal API Key** product and wait for Riot to approve it.
+3. In Capri's menu: **League of Legends → Riot key…** and paste it. She checks it with Riot and keeps it encrypted on your PC.
+4. She starts collecting Diamond+ matches in EUW. The first builds take a while; **League of Legends** in her menu shows how many matches she has.
+
+While you play, she stops collecting. Don't paste the key anywhere else: if it leaks, generate a new one on Riot's site.
 
 **Apex Legends.** Nothing to set up either. She turns on by herself when she detects the game (if she misses it, say "modo Apex") and watches your health and shield corner to react to what happens.
 

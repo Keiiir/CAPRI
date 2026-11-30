@@ -136,7 +136,16 @@ Avisa a tus amigos de que está en la llamada.
 
 ## 8. Juegos
 
-**League of Legends.** No hay que configurar nada: con el cliente abierto puedes pedirle "acepta la partida", "banea a Leona" o "pickea a Lulu". Solo hace lo que le pides; nunca juega por ti.
+**League of Legends.** Con el cliente abierto puedes pedirle "acepta la partida", "banea a Leona" o "pickea a Lulu". Solo hace lo que le pides; nunca juega por ti.
+
+**Builds del LoL (opcional).** Para que te ponga runas, hechizos y objetos al fijar un campeón, y te enseñe la build, necesita tu clave de la API de Riot:
+
+1. Entra en [developer.riotgames.com](https://developer.riotgames.com) con tu cuenta de Riot.
+2. En tu panel verás una **Development API Key** (empieza por `RGAPI-`). Cópiala. Caduca cada 24 horas; para una que no caduque, registra un producto de tipo **Personal API Key** y espera a que Riot lo apruebe.
+3. En el menú de Capri: **League of Legends → Clave de Riot…** y pégala. La comprueba con Riot y la guarda cifrada en tu PC.
+4. Empieza a recoger partidas de Diamante para arriba en EUW. Las primeras builds tardan un rato en salir; en **League of Legends** ves cuántas partidas lleva.
+
+Mientras juegas deja de recoger. La clave no la pegues en ningún otro sitio: si se te escapa, genera otra en la web de Riot.
 
 **Apex Legends.** Tampoco hay que configurar nada. Se activa sola al detectar el juego (si no lo pilla, dile "modo Apex") y mira la esquina de tu vida y tu escudo para reaccionar a lo que pasa.
 
