@@ -135,6 +135,21 @@ Every moment gets its own scene:
 </p>
 <p align="center"><sub>Match accepted · Ban · Pick locked in</sub></p>
 
+### Builds, like OP.GG
+
+When you lock in a champion, Capri puts in its rune page and the two summoner spells by herself (Flash stays on the key you keep it on) and adds an item set to the shop. She also shows the build in a panel: spells, starting items, boots, support item, core items, items 4 and 5, runes, skill order and how it does against your lane opponent, with win rate (WR) and pick rate (PR).
+
+<p align="center">
+  <img src="docs/keir/lol-build.png" alt="Seraphine build in Capri's panel" width="560">
+</p>
+<p align="center"><sub>The panel, with test data (in Spanish)</sub></p>
+
+The numbers are her own: with your Riot API key she reads ranked matches of Diamond and above in EUW from the current patch and counts them by champion and role, the way OP.GG or u.gg do. Early in a patch, until she has enough matches, she uses the previous one. While you play, she stops collecting.
+
+You can also ask her: "show me the Lulu build", "how do I play against Nautilus?" or, in the match, "what do I buy if their Zed is 7/0?". In champ select she knows who's on each team, and in the match each player's level, KDA and items; she answers with her numbers and tells you when something is just her hunch.
+
+All of this happens before the match or as advice, which is what Riot allows: she never plays or buys for you. You can turn it off in her menu, under League of Legends. To get the key, see the [install guide](docs/INSTALL.md#8-games).
+
 ## Apex Legends
 
 While you play Apex she watches the bottom-left corner of the screen, where your health and shield are.
@@ -208,6 +223,8 @@ Encryption is tied to your Windows account, so only your user on your PC can ope
 
 To know if there's a new version, the installed app checks the GitHub Releases when it opens and every few hours. Nothing about you is sent, and you can turn it off in her menu.
 
+If you add your Riot key, the League statistics are requested from the Riot API with it. From those matches she keeps only counts (champions, items, runes), never players' names or ids.
+
 The only things that leave your PC, and only with an ElevenLabs key, are what you say once you've called her (to understand it) and what she answers (to voice it). Her brain, her name, your screen and your games stay on your PC.
 
 If you find a security flaw, please don't post it in an issue: [SECURITY.md](SECURITY.md) explains how to report it privately.
@@ -275,6 +292,8 @@ For Discord:
 | Ban | "Banea a Poppy" |
 | Pick | "Pickea a Lulu" |
 | Leave League alone | "Cancela" |
+| See a build | "Enséñame la build de Lulu" |
+| Ask about the matchup | "¿Cómo juego contra Nautilus?" |
 | Apex mode | "Modo Apex" |
 | Make her move | "Me disparan", "apártate" |
 | Sit on an icon | "Siéntate en la papelera" |
@@ -346,6 +365,8 @@ CAPRI is by Keir: the brain, voice, hearing, conversation, personality, memory, 
 The visual base and animations come from [capri-desktop](https://github.com/mochiiwuff/capri-desktop) by mochiiwuff: the desktop app Capri lives in, how she's drawn and her original animations. That base also came with a few desktop features, like opening apps, playing music, taking screenshots and finding files.
 
 Capri is a character from *Cyberpunk: Edgerunners* and her artwork belongs to its respective rights holders. This is an unofficial fan project.
+
+CAPRI isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing League of Legends. League of Legends and Riot Games are trademarks or registered trademarks of Riot Games, Inc.
 
 ### License
 
