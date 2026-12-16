@@ -33,7 +33,7 @@ No entran los fallos de programas y servicios de terceros (Windows, Ollama, Elev
 
 ## Cómo está protegida
 
-- **Su cerebro funciona en tu PC** con Ollama. Lo único que sale, y solo si pones una clave de ElevenLabs, es lo que le dices después de llamarla y lo que contesta, para la voz y el oído.
+- **Su cerebro funciona en tu PC** con Ollama, y entonces la conversación y tu pantalla no salen. Si eliges una IA online, van a esa empresa; con clave de ElevenLabs, lo que le dices después de llamarla y lo que contesta, para la voz y el oído. También busca en Wikipedia, YouTube y Roblox los temas o nombres que le pides. El detalle está en el [README](README.md#privacidad-ninguna-corpo-mete-las-narices).
 - **Tu clave de Riot** (para las builds del LoL) va cifrada con las demás y solo se manda a la API de Riot, en su cabecera y por HTTPS. De las partidas que lee solo guarda recuentos, sin nombres ni identificadores de jugadores, y respeta los límites de peticiones de Riot.
 - **Claves, memoria, conversaciones y recordatorios van cifrados** con tu cuenta de Windows (DPAPI), y quedan vinculados a tu PC.
 - **Su ventana va aislada**: sin acceso a Node, en sandbox, con una política de contenido estricta, sin poder ir a otras páginas ni abrir ventanas, y solo con los permisos que usa (micrófono, captura de pantalla para Apex y salida de audio para Discord).
@@ -79,7 +79,7 @@ Flaws in third-party software and services (Windows, Ollama, ElevenLabs, Discord
 
 ## How she's protected
 
-- **Her brain runs on your PC** with Ollama. The only things that leave it, and only with an ElevenLabs key, are what you say after calling her and what she answers, for her voice and hearing.
+- **Her brain runs on your PC** with Ollama, and then the conversation and your screen stay there. If you pick an online AI, they go to that company; with an ElevenLabs key, what you say after calling her and what she answers, for her voice and hearing. She also looks up on Wikipedia, YouTube and Roblox the topics or names you ask for. The details are in the [README](README.en.md#privacy-no-corpo-pokes-around).
 - **Your Riot key** (for League builds) is encrypted with the others and only sent to the Riot API, in its header and over HTTPS. From the matches it reads it keeps only counts, with no players' names or ids, and it respects Riot's rate limits.
 - **Keys, memory, conversations and reminders are encrypted** with your Windows account (DPAPI) and tied to your PC.
 - **Her window is isolated**: no Node access, sandboxed, a strict content policy, unable to navigate elsewhere or open windows, and only the permissions she uses (mic, screen capture for Apex and audio output for Discord).
