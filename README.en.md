@@ -219,13 +219,20 @@ She sees your screen, hears your mic and knows things about you, so she's built 
 | Screenshots, windows, icons, what she sees in Apex | Never stored, memory only |
 | Recordings of your voice | Only if you turn on "Guardar grabaciones", deleted when you turn it off |
 
-Encryption is tied to your Windows account, so only your user on your PC can open it. And if someone copies her folder to another computer, she won't start. She leaves no ports open on your PC, and her window is sandboxed from the system.
+Encryption is tied to your Windows account, so only your user on your PC can open it. And if someone copies her folder to another computer, she won't start. She opens no ports to the outside: the only local server (the original base's connectors) is off by default and, if you turn it on, it only listens on your own PC. Her window is sandboxed from the system.
 
 To know if there's a new version, the installed app checks the GitHub Releases when it opens and every few hours. Nothing about you is sent, and you can turn it off in her menu.
 
 If you add your Riot key, the League statistics are requested from the Riot API with it. From those matches she keeps only counts (champions, items, runes), never players' names or ids.
 
-The only things that leave your PC, and only with an ElevenLabs key, are what you say once you've called her (to understand it) and what she answers (to voice it). Her brain, her name, your screen and your games stay on your PC.
+What leaves your PC, and when:
+
+- **With her brain on your PC** (Ollama, the recommended way), the conversation, what she knows about you and your screen stay there.
+- **If you pick an online AI** (the free one with no key, Pollinations, or one with your key: OpenAI, Gemini, Groq…), what you say and what she knows about you go to that company. If you ask her to look at your screen, the screenshot does too, and before the first time she tells you where it goes.
+- **With an ElevenLabs key**, what you say once you've called her (to understand it) and what she answers (to voice it).
+- **When you ask about something she doesn't know** (a person, a place, a game), she looks that topic up on Wikipedia.
+- **When you ask for music or a Roblox game**, she searches the name on YouTube or Roblox to open the right one.
+- **What she downloads without sending anything about you:** her voice and hearing models, the League data and updates.
 
 If you find a security flaw, please don't post it in an issue: [SECURITY.md](SECURITY.md) explains how to report it privately.
 
