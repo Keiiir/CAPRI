@@ -14,6 +14,8 @@
   <a href="README.md"><img src="docs/keir/button-spanish.png" alt="Español" height="58"></a>
 </p>
 
+> **Work in progress.** Capri works, but I'm still working on her: some things are half done and the next version's installer isn't published yet. What's missing is under [To do](#to-do).
+
 <p align="center">
   <img src="docs/keir/at-a-glance.png" alt="Voice, League of Legends, Apex, Discord, two brains and privacy" width="100%">
 </p>
