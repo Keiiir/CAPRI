@@ -217,13 +217,20 @@ Ve tu pantalla, oye tu micro y sabe cosas de ti, así que está hecha para que n
 | Capturas de pantalla, ventanas, iconos, lo que ve en Apex | No se guardan, solo están en memoria |
 | Grabaciones de tu voz | Solo si activas "Guardar grabaciones", y se borran al quitarlo |
 
-Lo cifrado va con tu cuenta de Windows, así que solo se puede abrir con tu usuario en tu PC. Además, si alguien copia su carpeta a otro ordenador, no arranca. No deja ningún puerto abierto en tu PC, y su ventana va aislada del sistema.
+Lo cifrado va con tu cuenta de Windows, así que solo se puede abrir con tu usuario en tu PC. Además, si alguien copia su carpeta a otro ordenador, no arranca. No abre puertos hacia fuera: el único servidor local (el de los conectores de la base original) viene apagado y, si lo enciendes, solo escucha en tu propio PC. Su ventana va aislada del sistema.
 
 Para saber si hay versión nueva, la versión instalada consulta las Releases de GitHub al abrirse y cada pocas horas. No envía nada tuyo y se puede apagar en su menú.
 
 Si pones tu clave de Riot, las estadísticas del LoL se piden a la API de Riot con ella. De esas partidas solo guarda recuentos (campeones, objetos, runas), nunca nombres ni identificadores de jugadores.
 
-Lo único que sale de tu PC, y solo si tienes clave de ElevenLabs, es lo que le dices una vez la has llamado (para entenderlo) y lo que ella contesta (para ponerle voz). El cerebro, su nombre, tu pantalla y tus juegos se quedan en tu PC.
+Qué sale de tu PC, y cuándo:
+
+- **Con su cerebro en tu PC** (Ollama, lo recomendado), la conversación, lo que sabe de ti y tu pantalla no salen.
+- **Si eliges una IA online** (la gratuita sin clave, Pollinations, o una con tu clave: OpenAI, Gemini, Groq…), lo que le dices y lo que sabe de ti van a esa empresa. Si le pides que mire tu pantalla, la captura también, y antes de la primera vez te avisa de adónde va.
+- **Con clave de ElevenLabs**, lo que le dices una vez la has llamado (para entenderlo) y lo que ella contesta (para ponerle voz).
+- **Cuando le preguntas por algo que no sabe** (una persona, un sitio, un juego), busca ese tema en Wikipedia.
+- **Cuando le pides música o un juego de Roblox**, busca el nombre en YouTube o en Roblox para abrir el correcto.
+- **Lo que descarga sin mandar nada tuyo:** sus modelos de voz y oído, los datos del LoL y las actualizaciones.
 
 Si encuentras un fallo de seguridad, no lo publiques en un issue: en [SECURITY.md](SECURITY.md) está cómo avisarme en privado.
 
