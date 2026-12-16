@@ -14,6 +14,8 @@
   <a href="README.en.md"><img src="docs/keir/boton-english.png" alt="English" height="58"></a>
 </p>
 
+> **En desarrollo.** Capri funciona, pero sigo trabajando en ella: hay cosas a medias y el instalador de la próxima versión todavía no está publicado. Lo que falta está en [Pendiente](#pendiente).
+
 <p align="center">
   <img src="docs/keir/vistazo.png" alt="Voz, League of Legends, Apex, Discord, dos cerebros y privacidad" width="100%">
 </p>
